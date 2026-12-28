@@ -113,8 +113,12 @@ REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
 - Hotfix Kompilasi 1 (Pembaikan Aksara Escape Kotlin):
   - Membaiki aksara escape `\u0000`, `\r`, dan `\n` yang tertukar menjadi aksara kawalan mentah semasa penjanaan fail pada `core/adb/AdbProtocol.kt` (baris 52-54, `host::\u0000`, `$destination\u0000`), `core/adb/AdbKeyManager.kt` (`KEY_LABEL`), dan `ui/screens/HomeScreen.kt` (baris 179 & 542 `joinToString("\n")`).
 
+- Hotfix Workflow 2 (Pembaikan Langkah 9 `version.json` GitHub Actions):
+  - Kompilasi, zipalign, tandatangan APK (`PortTriggerMY-v1.0.6-signed.apk`), dan GitHub Release telah berjaya 100%.
+  - Membaiki ralat `cannot pull with rebase: You have unstaged changes` pada Langkah 9 `.github/workflows/build-apk.yml` (punca: suntikan versi sementara `sed` pada `app/build.gradle.kts` di Langkah 5) dengan memulihkan `app/build.gradle.kts` (`git checkout -- app/build.gradle.kts`) dan menambah `--autostash` pada `git pull --rebase` sebelum push `version.json`.
+
 ### 2. SEDANG DILAKSANAKAN
-- Hotfix Kompilasi 1 siap diekstrak dan di-push ke branch `main` untuk binaan semula APK Release di GitHub Actions.
+- Hotfix Workflow 2 siap diekstrak dan di-push ke branch `main` untuk melengkapkan kemas kini automatik `version.json`, manakala APK v1.0.6 sudah boleh diuji terus pada Realme 9i.
 
 ### 3. DALAM PERANCANGAN
 - Fasa 4: Semakan hasil kompilasi GitHub Actions, pemasangan APK pada Realme 9i, dan ujian sebenar menggunakan adapter OTG + kabel data USB-A ke peranti Android 8 (non-root) — serta hotfix sekiranya terdapat sebarang isu di lapangan.

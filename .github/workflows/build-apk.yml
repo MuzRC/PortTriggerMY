@@ -168,7 +168,8 @@ jobs:
           git add version.json
           if ! git diff --staged --quiet; then
             git commit -m "chore: kemaskini version.json ke v${APP_VERSION} (build ${VERSION_CODE}) [skip ci]"
-            git pull --rebase origin "${{ github.ref_name }}"
+            git checkout -- app/build.gradle.kts || true
+            git pull --rebase --autostash origin "${{ github.ref_name }}"
             git push origin "HEAD:${{ github.ref_name }}"
           fi
 
