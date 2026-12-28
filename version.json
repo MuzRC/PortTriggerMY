@@ -1,0 +1,6 @@
+{
+  "latestVersion": "1.0.7",
+  "versionCode": 7,
+  "releaseNotes": "fix(hotfix2): pulihkan app/build.gradle.kts dan tambah autostash sebelum rebase version.json",
+  "downloadUrl": "https://github.com/MuzRC/PortTriggerMY/releases/download/v1.0.7/PortTriggerMY-v1.0.7-signed.apk"
+}
