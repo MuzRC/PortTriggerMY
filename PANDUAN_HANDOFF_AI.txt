@@ -49,17 +49,28 @@ PANDUAN HANDOFF AI - PROJEK PORTTRIGGERMY
             │   └── com
             │       └── muzrc
             │           └── porttriggermy
-            │               └── core
-            │                   ├── adb
-            │                   │   ├── AdbKeyManager.kt
-            │                   │   ├── AdbProtocol.kt
-            │                   │   └── UsbAdbClient.kt
-            │                   ├── locale
-            │                   │   └── LocaleHelper.kt
-            │                   ├── prefs
-            │                   │   └── AppPreferences.kt
-            │                   └── updater
-            │                       └── UpdateChecker.kt
+            │               ├── MainActivity.kt
+            │               ├── core
+            │               │   ├── adb
+            │               │   │   ├── AdbKeyManager.kt
+            │               │   │   ├── AdbProtocol.kt
+            │               │   │   └── UsbAdbClient.kt
+            │               │   ├── locale
+            │               │   │   └── LocaleHelper.kt
+            │               │   ├── prefs
+            │               │   │   └── AppPreferences.kt
+            │               │   └── updater
+            │               │       └── UpdateChecker.kt
+            │               └── ui
+            │                   ├── screens
+            │                   │   ├── GuideScreen.kt
+            │                   │   ├── HomeScreen.kt
+            │                   │   ├── HomeViewModel.kt
+            │                   │   └── SettingsScreen.kt
+            │                   └── theme
+            │                       ├── Color.kt
+            │                       ├── Theme.kt
+            │                       └── Type.kt
             └── res
                 ├── drawable
                 │   ├── ic_launcher_background.xml
@@ -90,16 +101,17 @@ REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
   - Fail Gradle (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/libs.versions.toml`, `app/build.gradle.kts` dengan R8 minify & shrink resources, `app/proguard-rules.pro`).
   - `AndroidManifest.xml`, `res/xml/device_filter.xml`, ikon adaptif vektor, `colors.xml`, `themes.xml`, serta 86 kekunci sumber dwibahasa (`values/strings.xml` & `values-ms/strings.xml`).
 - Fasa 2 (Enjin Teras USB OTG ADB, Kunci RSA, Tetapan, Dwibahasa & Semak Kemas Kini):
-  - `core/adb/AdbKeyManager.kt`: Penjanaan & penyimpanan kekal kunci RSA 2048-bit, pengekodan struktur kunci awam binari Android ADB (524 bait little-endian + Base64), cap jari SHA-256 ringkas, dan tandatangan token AUTH (raw PKCS#1 v1.5 + SHA-1 DigestInfo).
-  - `core/adb/AdbProtocol.kt`: Definisi penuh paket ADB v1.0 (`CNXN`, `AUTH`, `OPEN`, `OKAY`, `WRTE`, `CLSE`), kiraan checksum jumlah bait, serta pembina dan penghurai header 24-bait.
-  - `core/adb/UsbAdbClient.kt`: Pengimbasan antaramuka ADB (`0xFF/0x42/0x01`) melalui `UsbManager`, pemindahan bulk IN/OUT berbuffer, aliran handshake `CNXN`/`AUTH` (termasuk tamat masa 60 saat untuk kelulusan pertama pada skrin sasaran), dan penghantaran `tcpip:<port>` yang menangani pemutusan serta-merta apabila `adbd` dimulakan semula.
-  - `core/prefs/AppPreferences.kt`: Penyimpanan tetapan `autoTrigger`, `targetPort`, dan `languageCode`.
-  - `core/locale/LocaleHelper.kt`: Pembalut konteks dwibahasa (`system`, `ms`, `en`).
-  - `core/updater/UpdateChecker.kt`: Penyemak `version.json` GitHub ringan tanpa pustaka luar.
+  - `core/adb/AdbKeyManager.kt`, `core/adb/AdbProtocol.kt`, `core/adb/UsbAdbClient.kt`, `core/prefs/AppPreferences.kt`, `core/locale/LocaleHelper.kt`, dan `core/updater/UpdateChecker.kt`.
+- Fasa 3 (Antara Muka Jetpack Compose & Integrasi Penuh - Sedia Kompilasi):
+  - `ui/theme/Color.kt`, `ui/theme/Type.kt`, `ui/theme/Theme.kt`: Tema gelap moden dengan palet warna status (Kelabu, Kuning, Hijau, Merah).
+  - `ui/screens/HomeViewModel.kt`: Pengurusan state USB OTG, mod auto-tembak, semakan nombor port (1024-65535), getaran maklum balas berjaya, log masa nyata berstempel masa, pengekalan status hijau semasa `adbd` restart, pengurusan kunci RSA & semakan kemas kini.
+  - `ui/screens/HomeScreen.kt`: Kad status hero berwarna, banner tip cepat ke panduan, suis auto-tembak, medan port, butang tembak & imbas semula, serta terminal log mini dengan butang salin & kosongkan.
+  - `ui/screens/GuideScreen.kt`: Penerangan fungsi app, senarai semak peralatan (Telefon Host, Adapter OTG USB-C ke USB-A, Kabel Data USB-A, Peranti Sasaran), langkah guna 1-4, dan nota reboot Android 8 non-root.
+  - `ui/screens/SettingsScreen.kt`: Pilihan bahasa (Ikut Sistem / Bahasa Melayu / English), paparan cap jari & set semula kunci RSA, semakan kemas kini GitHub, dan maklumat versi.
+  - `MainActivity.kt`: Integrasi `LocaleHelper`, penerima siaran USB (`ACTION_USB_PERMISSION`, `ACTION_USB_DEVICE_ATTACHED`, `ACTION_USB_DEVICE_DETACHED`), explicit PendingIntent serasi Android 14/15 (`API 35`), serta navigasi ringan tanpa pustaka tambahan.
 
 ### 2. SEDANG DILAKSANAKAN
-- Menunggu pengguna mengekstrak ZIP Fasa 2 ke dalam repo `MuzRC/PortTriggerMY` dan memberi arahan untuk menjana Fasa 3 (UI Jetpack Compose + `MainActivity.kt` supaya lengkap untuk kompilasi APK pertama).
+- Fasa 3 siap untuk diekstrak dan di-push ke branch `main` bagi mencetuskan binaan APK Release pertama di GitHub Actions.
 
 ### 3. DALAM PERANCANGAN
-- Fasa 3: Antara muka Jetpack Compose (`Color.kt`, `Theme.kt`, `Type.kt`, `HomeViewModel.kt`, `HomeScreen.kt`, `GuideScreen.kt`, `SettingsScreen.kt`, dan `MainActivity.kt`).
-- Fasa 4: Binaan APK pertama di GitHub Actions dan ujian sebenar menggunakan Realme 9i + adapter OTG + kabel USB-A ke peranti Android 8 (non-root).
+- Fasa 4: Semakan hasil kompilasi GitHub Actions, pemasangan APK pada Realme 9i, dan ujian sebenar menggunakan adapter OTG + kabel data USB-A ke peranti Android 8 (non-root) — serta hotfix sekiranya terdapat sebarang isu di lapangan.
