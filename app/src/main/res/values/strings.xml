@@ -105,4 +105,68 @@
 
     <string name="settings_about_title">About</string>
     <string name="settings_about_author">Built by MuzRC • Lightweight Native USB OTG ADB Trigger</string>
+
+    <!-- Phase 4 & 5: Auto-IP, Wi-Fi TCP Ping & Advanced Tools -->
+    <string name="cd_tools">OTG Tools</string>
+    <string name="target_ip_label">Detected Wi-Fi Command</string>
+    <string name="target_ip_input_label">Target Wi-Fi IP</string>
+    <string name="target_ip_hint">192.168.0.107</string>
+    <string name="btn_copy_cmd">Copy Command</string>
+    <string name="msg_cmd_copied">Command copied to clipboard.</string>
+    <string name="btn_test_wifi">Test Wi-Fi Port</string>
+    <string name="btn_testing_wifi">Testing Wi-Fi…</string>
+    <string name="wifi_ping_ok">Port %1$d reachable at %2$s (%3$d ms) — Ready for Termux/PC!</string>
+    <string name="wifi_ping_fail">Cannot reach %1$s:%2$d (%3$s)</string>
+
+    <!-- Engine Logs (Phase 4) -->
+    <string name="log_fetch_ip_start">Reading target Wi-Fi IP address…</string>
+    <string name="log_fetch_ip_ok">Target Wi-Fi IP detected: %1$s</string>
+    <string name="log_fetch_ip_none">Wi-Fi IP not detected (ensure target Wi-Fi is ON).</string>
+    <string name="log_shizuku_start">Starting Shizuku service on target device…</string>
+    <string name="log_shizuku_ok">Shizuku start command sent successfully.</string>
+    <string name="err_shizuku_not_installed">Shizuku app is not installed on the target device.</string>
+    <string name="err_shizuku_bin_missing">Shizuku starter binary not found. Open Shizuku once on the target device first.</string>
+    <string name="log_grant_start">Granting %1$s to %2$s…</string>
+    <string name="log_grant_ok">Permission %1$s granted to %2$s!</string>
+    <string name="err_invalid_package">Invalid package name (example: com.muzrc.voltpulse).</string>
+    <string name="err_invalid_permission">Invalid permission format.</string>
+    <string name="log_apk_push_start">Uploading APK via USB OTG: %1$s…</string>
+    <string name="log_apk_installing">Installing APK on target device…</string>
+    <string name="log_apk_install_ok">APK installed successfully: %1$s</string>
+    <string name="log_reboot_start">Sending reboot command (%1$s)…</string>
+    <string name="log_reboot_ok">Reboot command sent (%1$s).</string>
+
+    <!-- Tools Screen (Phase 5) -->
+    <string name="tools_title">OTG Tools</string>
+    <string name="tools_device_ready">Connected: %1$s</string>
+    <string name="tools_device_missing">No OTG ADB device detected. Plug in OTG cable first.</string>
+
+    <string name="tool_shizuku_title">One-Click Start Shizuku</string>
+    <string name="tool_shizuku_desc">Starts the Shizuku service on the target device over OTG without a PC. Requires Shizuku app installed on the target device.</string>
+    <string name="btn_start_shizuku">Start Shizuku Now</string>
+
+    <string name="tool_grant_title">Grant Special Permission</string>
+    <string name="tool_grant_desc">Grant ADB-only permissions directly via OTG (no Shizuku needed on target).</string>
+    <string name="tool_grant_pkg_label">Target Package Name</string>
+    <string name="tool_grant_pkg_hint">com.muzrc.voltpulse</string>
+    <string name="btn_grant_perm">Grant Permission</string>
+
+    <string name="tool_apk_title">Sideload APK via OTG</string>
+    <string name="tool_apk_desc">Pick an .apk file from this Host phone and install it directly onto the target Android device.</string>
+    <string name="btn_pick_apk">Choose &amp; Install APK</string>
+    <string name="apk_progress_uploading">Uploading APK: %1$d%%</string>
+    <string name="apk_progress_uploading_bytes">Uploading APK: %1$s…</string>
+    <string name="apk_progress_installing">Installing on target device…</string>
+
+    <string name="tool_power_title">Device Power Control</string>
+    <string name="tool_power_desc">Reboot the target Android device safely (handy if hardware buttons are worn out).</string>
+    <string name="btn_reboot_normal">Reboot</string>
+    <string name="btn_reboot_recovery">Recovery</string>
+    <string name="btn_reboot_bootloader">Bootloader</string>
+    <string name="dialog_reboot_title">Confirm %1$s?</string>
+    <string name="dialog_reboot_body">The target Android device will immediately restart into %1$s mode. Note: Rebooting resets port 5555 on non-root Android 8.</string>
+    <string name="btn_confirm">Continue</string>
+    <string name="btn_cancel">Cancel</string>
+
+    <string name="tool_status_running">Running OTG command…</string>
 </resources>

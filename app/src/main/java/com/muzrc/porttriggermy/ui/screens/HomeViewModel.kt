@@ -3,27 +3,35 @@ package com.muzrc.porttriggermy.ui.screens
 import android.app.Application
 import android.content.Context
 import android.hardware.usb.UsbDevice
+import android.net.Uri
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.muzrc.porttriggermy.R
+import com.muzrc.porttriggermy.core.adb.AdbCommandResult
 import com.muzrc.porttriggermy.core.adb.AdbKeyManager
 import com.muzrc.porttriggermy.core.adb.AdbTriggerResult
 import com.muzrc.porttriggermy.core.adb.AdbUsbTarget
+import com.muzrc.porttriggermy.core.adb.RebootMode
 import com.muzrc.porttriggermy.core.adb.UsbAdbClient
 import com.muzrc.porttriggermy.core.locale.LocaleHelper
+import com.muzrc.porttriggermy.core.network.TcpPingResult
+import com.muzrc.porttriggermy.core.network.TcpPortTester
 import com.muzrc.porttriggermy.core.prefs.AppPreferences
 import com.muzrc.porttriggermy.core.updater.UpdateCheckResult
 import com.muzrc.porttriggermy.core.updater.UpdateChecker
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -37,6 +45,26 @@ enum class TriggerPhase {
     ERROR
 }
 
+data class ApkInstallProgress(
+    val fileName: String,
+    val bytesSent: Long,
+    val totalBytes: Long,
+    val installing: Boolean
+)
+
+data class ToolFeedback(
+    val isSuccess: Boolean,
+    val message: String
+)
+
+private sealed class PendingUsbAction {
+    data object TriggerTcpIp : PendingUsbAction()
+    data object StartShizuku : PendingUsbAction()
+    data class GrantPermission(val packageName: String, val permission: String) : PendingUsbAction()
+    data class InstallApk(val uri: Uri) : PendingUsbAction()
+    data class Reboot(val mode: RebootMode) : PendingUsbAction()
+}
+
 data class HomeUiState(
     val phase: TriggerPhase = TriggerPhase.IDLE,
     val detectedTarget: AdbUsbTarget? = null,
@@ -46,12 +74,21 @@ data class HomeUiState(
     val isPortError: Boolean = false,
     val isBusy: Boolean = false,
     val successPort: Int = AppPreferences.DEFAULT_PORT,
+    val targetIpInput: String = "",
+    val isTestingWifi: Boolean = false,
+    val wifiPingResult: TcpPingResult? = null,
     val errorMessage: String = "",
     val logs: List<String> = emptyList(),
     val languageCode: String = AppPreferences.LANG_SYSTEM,
     val rsaFingerprint: String? = null,
     val isCheckingUpdate: Boolean = false,
-    val updateResult: UpdateCheckResult? = null
+    val updateResult: UpdateCheckResult? = null,
+    // State Alatan OTG (Fasa 5)
+    val isToolRunning: Boolean = false,
+    val toolFeedback: ToolFeedback? = null,
+    val grantPackageInput: String = "",
+    val selectedPermission: String = "android.permission.WRITE_SECURE_SETTINGS",
+    val apkInstallProgress: ApkInstallProgress? = null
 )
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
@@ -70,8 +107,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     )
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
-    private var triggerJob: Job? = null
+    private var activeJob: Job? = null
+    private var wifiPingJob: Job? = null
     private var pendingPermissionCallback: ((UsbDevice) -> Unit)? = null
+    private var pendingAction: PendingUsbAction? = null
     private var lastAutoTriggeredDeviceId: Int? = null
     private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.US)
 
@@ -79,12 +118,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun createClient(): UsbAdbClient = UsbAdbClient(localizedContext(), keyManager)
 
+    private fun isAnyUsbBusy(): Boolean = _uiState.value.isBusy || _uiState.value.isToolRunning
+
     fun setUsbPermissionRequester(requester: (UsbDevice) -> Unit) {
         pendingPermissionCallback = requester
     }
 
     fun scanForUsbDevices(allowAutoTrigger: Boolean = false) {
-        if (_uiState.value.isBusy) return
+        if (isAnyUsbBusy()) return
 
         val ctx = localizedContext()
         val client = createClient()
@@ -108,7 +149,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onUsbDeviceAttached(device: UsbDevice?) {
-        if (_uiState.value.isBusy) return
+        if (isAnyUsbBusy()) return
 
         val client = createClient()
         val target = if (device != null) {
@@ -130,10 +171,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         if (device == null || currentTarget == null || currentTarget.device.deviceId == device.deviceId) {
             lastAutoTriggeredDeviceId = null
             _uiState.update { state ->
-                // Kekalkan kad HIJAU jika tcpip baru sahaja berjaya (adbd restart memang putuskan USB sebentar)
                 if (state.phase == TriggerPhase.SUCCESS) {
                     state.copy(detectedTarget = null)
-                } else if (!state.isBusy) {
+                } else if (!state.isBusy && !state.isToolRunning) {
                     state.copy(
                         detectedTarget = null,
                         phase = TriggerPhase.IDLE,
@@ -149,6 +189,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun onUsbPermissionResult(device: UsbDevice?, granted: Boolean) {
         val ctx = localizedContext()
         val client = createClient()
+        val actionToRun = pendingAction ?: PendingUsbAction.TriggerTcpIp
+        pendingAction = null
 
         if (!granted) {
             val msg = ctx.getString(R.string.log_usb_perm_denied)
@@ -157,7 +199,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 it.copy(
                     phase = TriggerPhase.ERROR,
                     errorMessage = msg,
-                    isBusy = false
+                    isBusy = false,
+                    isToolRunning = false,
+                    toolFeedback = if (actionToRun != PendingUsbAction.TriggerTcpIp) {
+                        ToolFeedback(isSuccess = false, message = msg)
+                    } else {
+                        it.toolFeedback
+                    }
                 )
             }
             return
@@ -174,37 +222,25 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 it.copy(
                     phase = TriggerPhase.IDLE,
                     detectedTarget = null,
-                    isBusy = false
+                    isBusy = false,
+                    isToolRunning = false,
+                    toolFeedback = if (actionToRun != PendingUsbAction.TriggerTcpIp) {
+                        ToolFeedback(isSuccess = false, message = msg)
+                    } else {
+                        it.toolFeedback
+                    }
                 )
             }
             return
         }
 
-        executeTrigger(target)
+        executeAction(target, actionToRun)
     }
 
     fun onManualTriggerClicked() {
-        if (_uiState.value.isBusy) return
-        if (_uiState.value.isPortError) return
-
-        val ctx = localizedContext()
-        val client = createClient()
-        val target = _uiState.value.detectedTarget ?: client.findAdbDevice()
-
-        if (target == null) {
-            appendLog(ctx.getString(R.string.log_no_adb_device))
-            _uiState.update {
-                it.copy(
-                    detectedTarget = null,
-                    phase = TriggerPhase.IDLE,
-                    errorMessage = ""
-                )
-            }
-            return
-        }
-
-        _uiState.update { it.copy(detectedTarget = target) }
-        requestPermissionOrExecute(target)
+        if (isAnyUsbBusy() || _uiState.value.isPortError) return
+        val target = resolveOrReportMissingTarget(forTool = false) ?: return
+        requestPermissionOrExecute(target, PendingUsbAction.TriggerTcpIp)
     }
 
     fun onAutoTriggerChanged(enabled: Boolean) {
@@ -229,6 +265,102 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
     }
+
+    fun onTargetIpInputChanged(raw: String) {
+        val cleaned = raw.filter { it.isDigit() || it == '.' }.take(15)
+        _uiState.update {
+            it.copy(
+                targetIpInput = cleaned,
+                wifiPingResult = null
+            )
+        }
+    }
+
+    fun onTestWifiPortClicked() {
+        val state = _uiState.value
+        val host = state.targetIpInput.trim()
+        if (host.isEmpty() || state.isTestingWifi) return
+
+        val portToTest = if (state.phase == TriggerPhase.SUCCESS) state.successPort else state.validPort
+
+        wifiPingJob?.cancel()
+        wifiPingJob = viewModelScope.launch {
+            _uiState.update { it.copy(isTestingWifi = true, wifiPingResult = null) }
+            val result = TcpPortTester.testPort(host = host, port = portToTest)
+            val ctx = localizedContext()
+            when (result) {
+                is TcpPingResult.Reachable -> {
+                    vibrateSuccess()
+                    appendLog(ctx.getString(R.string.wifi_ping_ok, result.port, result.host, result.latencyMs))
+                }
+                is TcpPingResult.Unreachable -> {
+                    appendLog(ctx.getString(R.string.wifi_ping_fail, result.host, result.port, result.reason))
+                }
+            }
+            _uiState.update {
+                it.copy(
+                    isTestingWifi = false,
+                    wifiPingResult = result
+                )
+            }
+        }
+    }
+
+    // =========================================================================
+    // Tindakan Alatan OTG (Fasa 5)
+    // =========================================================================
+
+    fun onGrantPackageChanged(raw: String) {
+        val cleaned = raw.filter { it.isLetterOrDigit() || it == '.' || it == '_' }.take(120)
+        _uiState.update { it.copy(grantPackageInput = cleaned) }
+    }
+
+    fun onSelectPermission(permission: String) {
+        _uiState.update { it.copy(selectedPermission = permission) }
+    }
+
+    fun onStartShizukuClicked() {
+        if (isAnyUsbBusy()) return
+        val target = resolveOrReportMissingTarget(forTool = true) ?: return
+        requestPermissionOrExecute(target, PendingUsbAction.StartShizuku)
+    }
+
+    fun onGrantPermissionClicked() {
+        if (isAnyUsbBusy()) return
+        val pkg = _uiState.value.grantPackageInput.trim()
+        val perm = _uiState.value.selectedPermission.trim()
+        val ctx = localizedContext()
+
+        if (pkg.isEmpty() || !pkg.contains(".")) {
+            _uiState.update {
+                it.copy(toolFeedback = ToolFeedback(isSuccess = false, message = ctx.getString(R.string.err_invalid_package)))
+            }
+            return
+        }
+
+        val target = resolveOrReportMissingTarget(forTool = true) ?: return
+        requestPermissionOrExecute(target, PendingUsbAction.GrantPermission(pkg, perm))
+    }
+
+    fun onApkUriSelected(uri: Uri) {
+        if (isAnyUsbBusy()) return
+        val target = resolveOrReportMissingTarget(forTool = true) ?: return
+        requestPermissionOrExecute(target, PendingUsbAction.InstallApk(uri))
+    }
+
+    fun onRebootConfirmed(mode: RebootMode) {
+        if (isAnyUsbBusy()) return
+        val target = resolveOrReportMissingTarget(forTool = true) ?: return
+        requestPermissionOrExecute(target, PendingUsbAction.Reboot(mode))
+    }
+
+    fun clearToolFeedback() {
+        _uiState.update { it.copy(toolFeedback = null) }
+    }
+
+    // =========================================================================
+    // Tetapan & Kemas Kini
+    // =========================================================================
 
     fun onLanguageChanged(langCode: String) {
         prefs.languageCode = langCode
@@ -258,6 +390,36 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // =========================================================================
+    // Logik Pelaksanaan USB Dalaman
+    // =========================================================================
+
+    private fun resolveOrReportMissingTarget(forTool: Boolean): AdbUsbTarget? {
+        val ctx = localizedContext()
+        val client = createClient()
+        val target = _uiState.value.detectedTarget ?: client.findAdbDevice()
+
+        if (target == null) {
+            val msg = ctx.getString(R.string.log_no_adb_device)
+            appendLog(msg)
+            _uiState.update {
+                it.copy(
+                    detectedTarget = null,
+                    phase = if (it.phase == TriggerPhase.SUCCESS) TriggerPhase.SUCCESS else TriggerPhase.IDLE,
+                    toolFeedback = if (forTool) {
+                        ToolFeedback(isSuccess = false, message = ctx.getString(R.string.tools_device_missing))
+                    } else {
+                        it.toolFeedback
+                    }
+                )
+            }
+            return null
+        }
+
+        _uiState.update { it.copy(detectedTarget = target) }
+        return target
+    }
+
     private fun handleTargetFound(target: AdbUsbTarget, allowAutoTrigger: Boolean) {
         val ctx = localizedContext()
         appendLog(
@@ -283,17 +445,18 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
         if (shouldAutoRun) {
             lastAutoTriggeredDeviceId = target.device.deviceId
-            requestPermissionOrExecute(target)
+            requestPermissionOrExecute(target, PendingUsbAction.TriggerTcpIp)
         }
     }
 
-    private fun requestPermissionOrExecute(target: AdbUsbTarget) {
+    private fun requestPermissionOrExecute(target: AdbUsbTarget, action: PendingUsbAction) {
         val ctx = localizedContext()
         val client = createClient()
 
         if (client.hasPermission(target.device)) {
-            executeTrigger(target)
+            executeAction(target, action)
         } else {
+            pendingAction = action
             appendLog(ctx.getString(R.string.log_request_usb_perm))
             _uiState.update {
                 it.copy(
@@ -306,18 +469,40 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun executeTrigger(target: AdbUsbTarget) {
+    private fun executeAction(target: AdbUsbTarget, action: PendingUsbAction) {
+        when (action) {
+            PendingUsbAction.TriggerTcpIp -> executeTriggerTcpIp(target)
+            PendingUsbAction.StartShizuku -> executeToolCommand(target) { client ->
+                client.startShizuku(target = target, onLog = ::appendLog)
+            }
+            is PendingUsbAction.GrantPermission -> executeToolCommand(target) { client ->
+                client.grantPermission(
+                    target = target,
+                    packageName = action.packageName,
+                    permission = action.permission,
+                    onLog = ::appendLog
+                )
+            }
+            is PendingUsbAction.InstallApk -> executeInstallApk(target, action.uri)
+            is PendingUsbAction.Reboot -> executeToolCommand(target) { client ->
+                client.rebootDevice(target = target, mode = action.mode, onLog = ::appendLog)
+            }
+        }
+    }
+
+    private fun executeTriggerTcpIp(target: AdbUsbTarget) {
         val port = _uiState.value.validPort
         val client = createClient()
 
-        triggerJob?.cancel()
-        triggerJob = viewModelScope.launch {
+        activeJob?.cancel()
+        activeJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     detectedTarget = target,
                     phase = TriggerPhase.CONNECTING,
                     isBusy = true,
-                    errorMessage = ""
+                    errorMessage = "",
+                    wifiPingResult = null
                 )
             }
 
@@ -336,6 +521,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                         it.copy(
                             phase = TriggerPhase.SUCCESS,
                             successPort = result.port,
+                            targetIpInput = result.targetIp ?: it.targetIpInput,
                             isBusy = false,
                             errorMessage = "",
                             rsaFingerprint = fingerprint
@@ -357,11 +543,163 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun executeToolCommand(
+        target: AdbUsbTarget,
+        runner: suspend (UsbAdbClient) -> AdbCommandResult
+    ) {
+        val client = createClient()
+        activeJob?.cancel()
+        activeJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    detectedTarget = target,
+                    isToolRunning = true,
+                    toolFeedback = null,
+                    apkInstallProgress = null
+                )
+            }
+
+            val result = runner(client)
+            val fingerprint = keyManager.getFingerprint()
+
+            when (result) {
+                is AdbCommandResult.Success -> {
+                    vibrateSuccess()
+                    _uiState.update {
+                        it.copy(
+                            isToolRunning = false,
+                            toolFeedback = ToolFeedback(isSuccess = true, message = result.output),
+                            rsaFingerprint = fingerprint
+                        )
+                    }
+                }
+
+                is AdbCommandResult.Failure -> {
+                    _uiState.update {
+                        it.copy(
+                            isToolRunning = false,
+                            toolFeedback = ToolFeedback(isSuccess = false, message = result.reason),
+                            rsaFingerprint = fingerprint
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun executeInstallApk(target: AdbUsbTarget, uri: Uri) {
+        val client = createClient()
+        val app = getApplication<Application>()
+
+        activeJob?.cancel()
+        activeJob = viewModelScope.launch {
+            val (fileName, fileSize) = withContext(Dispatchers.IO) {
+                queryApkMetadata(app, uri)
+            }
+
+            _uiState.update {
+                it.copy(
+                    detectedTarget = target,
+                    isToolRunning = true,
+                    toolFeedback = null,
+                    apkInstallProgress = ApkInstallProgress(
+                        fileName = fileName,
+                        bytesSent = 0L,
+                        totalBytes = fileSize,
+                        installing = false
+                    )
+                )
+            }
+
+            val result = withContext(Dispatchers.IO) {
+                val inputStream = app.contentResolver.openInputStream(uri)
+                if (inputStream == null) {
+                    AdbCommandResult.Failure("Tidak dapat membaca fail APK yang dipilih.")
+                } else {
+                    inputStream.use { stream ->
+                        client.installApk(
+                            target = target,
+                            apkFileName = fileName,
+                            apkStream = stream,
+                            totalBytes = fileSize,
+                            onProgress = { sent, total, installing ->
+                                _uiState.update { state ->
+                                    state.copy(
+                                        apkInstallProgress = ApkInstallProgress(
+                                            fileName = fileName,
+                                            bytesSent = sent,
+                                            totalBytes = total,
+                                            installing = installing
+                                        )
+                                    )
+                                }
+                            },
+                            onLog = ::appendLog
+                        )
+                    }
+                }
+            }
+
+            val fingerprint = keyManager.getFingerprint()
+            when (result) {
+                is AdbCommandResult.Success -> {
+                    vibrateSuccess()
+                    _uiState.update {
+                        it.copy(
+                            isToolRunning = false,
+                            apkInstallProgress = null,
+                            toolFeedback = ToolFeedback(isSuccess = true, message = result.output),
+                            rsaFingerprint = fingerprint
+                        )
+                    }
+                }
+
+                is AdbCommandResult.Failure -> {
+                    _uiState.update {
+                        it.copy(
+                            isToolRunning = false,
+                            apkInstallProgress = null,
+                            toolFeedback = ToolFeedback(isSuccess = false, message = result.reason),
+                            rsaFingerprint = fingerprint
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun queryApkMetadata(context: Context, uri: Uri): Pair<String, Long> {
+        var name = "app.apk"
+        var size = -1L
+        runCatching {
+            context.contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    val sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    if (nameIdx >= 0) {
+                        val candidate = cursor.getString(nameIdx)
+                        if (!candidate.isNullOrBlank()) name = candidate
+                    }
+                    if (sizeIdx >= 0 && !cursor.isNull(sizeIdx)) {
+                        size = cursor.getLong(sizeIdx)
+                    }
+                }
+            }
+        }
+        return name to size
+    }
+
     private fun appendLog(message: String) {
         val stamp = timeFormat.format(Date())
         val formatted = "[$stamp] $message"
         _uiState.update { state ->
-            val updated = (state.logs + formatted).takeLast(80)
+            val updated = (state.logs + formatted).takeLast(100)
             state.copy(logs = updated)
         }
     }

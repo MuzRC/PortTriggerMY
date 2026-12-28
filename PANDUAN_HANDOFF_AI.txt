@@ -22,7 +22,10 @@ PANDUAN HANDOFF AI - PROJEK PORTTRIGGERMY
 - Matlamat Utama   : Aplikasi Android mini USB OTG Host untuk menghantar arahan
                      protokol ADB `tcpip:5555` terus ke peranti Android 8 (non-root)
                      melalui adapter OTG + kabel USB-A, tanpa perlu PC.
-                     Dilengkapi skrin panduan fungsi dan senarai peralatan di dalam app.
+                     Dilengkapi Auto-IP Wi-Fi, Uji Port Wi-Fi (TCP Ping),
+                     Mula Shizuku, Beri Izin Khas (`pm grant`/`appops`),
+                     Pasang APK OTG (ADB SYNC), Kawalan Reboot, serta
+                     skrin panduan fungsi dan senarai peralatan di dalam app.
 - Bahasa Antaramuka: Dwibahasa (Bahasa Melayu & English)
 - Secrets GitHub   : KEYSTORE_BASE64, KEY_ALIAS, STORE_PASSWORD, KEY_PASSWORD, GEMINI_API_KEY
 
@@ -57,6 +60,8 @@ PANDUAN HANDOFF AI - PROJEK PORTTRIGGERMY
             │               │   │   └── UsbAdbClient.kt
             │               │   ├── locale
             │               │   │   └── LocaleHelper.kt
+            │               │   ├── network
+            │               │   │   └── TcpPortTester.kt
             │               │   ├── prefs
             │               │   │   └── AppPreferences.kt
             │               │   └── updater
@@ -66,7 +71,8 @@ PANDUAN HANDOFF AI - PROJEK PORTTRIGGERMY
             │                   │   ├── GuideScreen.kt
             │                   │   ├── HomeScreen.kt
             │                   │   ├── HomeViewModel.kt
-            │                   │   └── SettingsScreen.kt
+            │                   │   ├── SettingsScreen.kt
+            │                   │   └── ToolsScreen.kt
             │                   └── theme
             │                       ├── Color.kt
             │                       ├── Theme.kt
@@ -96,29 +102,20 @@ REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
 
 ### 1. SUDAH DILAKSANAKAN
 - Fasa 0 (Asas Repo & CI/CD): Penyediaan `.github/workflows/build-apk.yml` dan `PANDUAN_HANDOFF_AI.txt`.
-- Fasa 1 (Semakan & Pengukuhan YML + Rangka Asas Android & Dwibahasa):
-  - Semakan & pembaikan `.github/workflows/build-apk.yml` (`gradle/actions/setup-gradle@v4` Gradle 8.9, nyahkod KEYSTORE_BASE64 bersih, heredoc Python `version.json`, `git pull --rebase`, serta `paths-ignore` dokumen).
-  - Fail Gradle (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/libs.versions.toml`, `app/build.gradle.kts` dengan R8 minify & shrink resources, `app/proguard-rules.pro`).
-  - `AndroidManifest.xml`, `res/xml/device_filter.xml`, ikon adaptif vektor, `colors.xml`, `themes.xml`, serta 86 kekunci sumber dwibahasa (`values/strings.xml` & `values-ms/strings.xml`).
-- Fasa 2 (Enjin Teras USB OTG ADB, Kunci RSA, Tetapan, Dwibahasa & Semak Kemas Kini):
-  - `core/adb/AdbKeyManager.kt`, `core/adb/AdbProtocol.kt`, `core/adb/UsbAdbClient.kt`, `core/prefs/AppPreferences.kt`, `core/locale/LocaleHelper.kt`, dan `core/updater/UpdateChecker.kt`.
-- Fasa 3 (Antara Muka Jetpack Compose & Integrasi Penuh - Sedia Kompilasi):
-  - `ui/theme/Color.kt`, `ui/theme/Type.kt`, `ui/theme/Theme.kt`: Tema gelap moden dengan palet warna status (Kelabu, Kuning, Hijau, Merah).
-  - `ui/screens/HomeViewModel.kt`: Pengurusan state USB OTG, mod auto-tembak, semakan nombor port (1024-65535), getaran maklum balas berjaya, log masa nyata berstempel masa, pengekalan status hijau semasa `adbd` restart, pengurusan kunci RSA & semakan kemas kini.
-  - `ui/screens/HomeScreen.kt`: Kad status hero berwarna, banner tip cepat ke panduan, suis auto-tembak, medan port, butang tembak & imbas semula, serta terminal log mini dengan butang salin & kosongkan.
-  - `ui/screens/GuideScreen.kt`: Penerangan fungsi app, senarai semak peralatan (Telefon Host, Adapter OTG USB-C ke USB-A, Kabel Data USB-A, Peranti Sasaran), langkah guna 1-4, dan nota reboot Android 8 non-root.
-  - `ui/screens/SettingsScreen.kt`: Pilihan bahasa (Ikut Sistem / Bahasa Melayu / English), paparan cap jari & set semula kunci RSA, semakan kemas kini GitHub, dan maklumat versi.
-  - `MainActivity.kt`: Integrasi `LocaleHelper`, penerima siaran USB (`ACTION_USB_PERMISSION`, `ACTION_USB_DEVICE_ATTACHED`, `ACTION_USB_DEVICE_DETACHED`), explicit PendingIntent serasi Android 14/15 (`API 35`), serta navigasi ringan tanpa pustaka tambahan.
-
-- Hotfix Kompilasi 1 (Pembaikan Aksara Escape Kotlin):
-  - Membaiki aksara escape `\u0000`, `\r`, dan `\n` yang tertukar menjadi aksara kawalan mentah semasa penjanaan fail pada `core/adb/AdbProtocol.kt` (baris 52-54, `host::\u0000`, `$destination\u0000`), `core/adb/AdbKeyManager.kt` (`KEY_LABEL`), dan `ui/screens/HomeScreen.kt` (baris 179 & 542 `joinToString("\n")`).
-
-- Hotfix Workflow 2 (Pembaikan Langkah 9 `version.json` GitHub Actions):
-  - Kompilasi, zipalign, tandatangan APK (`PortTriggerMY-v1.0.6-signed.apk`), dan GitHub Release telah berjaya 100%.
-  - Membaiki ralat `cannot pull with rebase: You have unstaged changes` pada Langkah 9 `.github/workflows/build-apk.yml` (punca: suntikan versi sementara `sed` pada `app/build.gradle.kts` di Langkah 5) dengan memulihkan `app/build.gradle.kts` (`git checkout -- app/build.gradle.kts`) dan menambah `--autostash` pada `git pull --rebase` sebelum push `version.json`.
+- Fasa 1 (Semakan & Pengukuhan YML + Rangka Asas Android & Dwibahasa): Fail Gradle, R8 minify/shrink, `AndroidManifest.xml`, `device_filter.xml`, ikon adaptif vektor, tema gelap, dan 86 kekunci dwibahasa BM/EN.
+- Fasa 2 (Enjin Teras USB OTG ADB): `AdbKeyManager.kt`, `AdbProtocol.kt`, `UsbAdbClient.kt`, `AppPreferences.kt`, `LocaleHelper.kt`, dan `UpdateChecker.kt`.
+- Fasa 3 (Antara Muka Compose & MainActivity): `Color.kt`, `Type.kt`, `Theme.kt`, `HomeViewModel.kt`, `HomeScreen.kt`, `GuideScreen.kt`, `SettingsScreen.kt`, dan `MainActivity.kt`.
+- Hotfix Kompilasi 1: Pembaikan aksara escape Kotlin pada `AdbProtocol.kt`, `AdbKeyManager.kt`, dan `HomeScreen.kt`.
+- Hotfix Workflow 2: Kompilasi & penerbitan APK Release v1.0.6 lulus 100%; pembaikan Langkah 9 `version.json` pada `build-apk.yml` dengan `git checkout -- app/build.gradle.kts` dan `--autostash`.
+- Fasa 4 (Enjin Lanjutan OTG & Sumber Dwibahasa): Naik taraf `AdbProtocol.kt` (WRTE, SYNC, `RebootMode`) & `UsbAdbClient.kt` (Auto-IP Wi-Fi, Shizuku, `pm grant`/`appops`, Sideload APK SYNC, Reboot), penambahan `core/network/TcpPortTester.kt`, dan 139 kekunci dwibahasa penuh dalam `strings.xml` & `values-ms/strings.xml`.
+- Fasa 5 (Antara Muka Ciri Lanjutan & Integrasi Penuh):
+  - `ui/screens/HomeViewModel.kt`: Penambahan pengurusan `PendingUsbAction` bagi semua alat OTG (memastikan izin USB menyambung tepat ke tindakan yang dipilih), state Auto-IP & `TcpPortTester` (`onTestWifiPortClicked`), sokongan `onStartShizukuClicked`, `onGrantPermissionClicked`, `onApkUriSelected` (dengan bacaan metadata `OpenableColumns` & kemajuan `ApkInstallProgress`), dan `onRebootConfirmed`.
+  - `ui/screens/HomeScreen.kt`: Penambahan ikon Alatan OTG di bar atas serta `WifiConnectTestCard` (medan IP boleh sunting yang diisi automatik selepas `tcpip`, paparan arahan `adb connect <IP>:<port>`, butang Salin Arahan, dan butang Uji Port Wi-Fi dengan maklum balas latensi).
+  - `ui/screens/ToolsScreen.kt`: Skrin baharu lengkap 4 kad — Mula Shizuku Satu Klik, Beri Izin Khas (`WRITE_SECURE_SETTINGS`, `DUMP`, `PACKAGE_USAGE_STATS` dengan cip pilihan pantas), Pasang APK Melalui OTG (bar kemajuan muat naik & pemasangan), dan Kawalan Kuasa Peranti (Reboot / Recovery / Bootloader dengan dialog pengesahan).
+  - `MainActivity.kt`: Penambahan laluan `ActiveScreen.TOOLS`, pemilih fail APK `ActivityResultContracts.OpenDocument()`, dan pendawaian penuh semua callback UI ke `HomeViewModel`.
 
 ### 2. SEDANG DILAKSANAKAN
-- Hotfix Workflow 2 siap diekstrak dan di-push ke branch `main` untuk melengkapkan kemas kini automatik `version.json`, manakala APK v1.0.6 sudah boleh diuji terus pada Realme 9i.
+- Fasa 4 & Fasa 5 siap untuk diekstrak dan di-push serentak ke branch `main` bagi mencetuskan binaan APK Release berciri penuh di GitHub Actions.
 
 ### 3. DALAM PERANCANGAN
-- Fasa 4: Semakan hasil kompilasi GitHub Actions, pemasangan APK pada Realme 9i, dan ujian sebenar menggunakan adapter OTG + kabel data USB-A ke peranti Android 8 (non-root) — serta hotfix sekiranya terdapat sebarang isu di lapangan.
+- Semakan hasil kompilasi GitHub Actions bagi binaan berciri penuh (Fasa 4 + Fasa 5), pemasangan APK pada Realme 9i, dan ujian lapangan terhadap peranti Android 8 (non-root) menggunakan adapter OTG + kabel data USB-A.

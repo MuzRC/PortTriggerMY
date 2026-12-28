@@ -11,7 +11,9 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,10 +27,12 @@ import com.muzrc.porttriggermy.ui.screens.GuideScreen
 import com.muzrc.porttriggermy.ui.screens.HomeScreen
 import com.muzrc.porttriggermy.ui.screens.HomeViewModel
 import com.muzrc.porttriggermy.ui.screens.SettingsScreen
+import com.muzrc.porttriggermy.ui.screens.ToolsScreen
 import com.muzrc.porttriggermy.ui.theme.PortTriggerTheme
 
 private enum class ActiveScreen {
     HOME,
+    TOOLS,
     GUIDE,
     SETTINGS
 }
@@ -92,7 +96,6 @@ class MainActivity : ComponentActivity() {
 
         registerUsbReceiver()
 
-        // Kendalikan pelancaran terus daripada intent USB_DEVICE_ATTACHED atau imbas awal
         if (savedInstanceState == null) {
             handleLaunchIntent(intent)
         }
@@ -102,6 +105,14 @@ class MainActivity : ComponentActivity() {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 var currentScreen by rememberSaveable { mutableStateOf(ActiveScreen.HOME) }
 
+                val apkPickerLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.OpenDocument()
+                ) { uri ->
+                    if (uri != null) {
+                        viewModel.onApkUriSelected(uri)
+                    }
+                }
+
                 BackHandler(enabled = currentScreen != ActiveScreen.HOME) {
                     currentScreen = ActiveScreen.HOME
                 }
@@ -110,13 +121,40 @@ class MainActivity : ComponentActivity() {
                     ActiveScreen.HOME -> {
                         HomeScreen(
                             state = state,
+                            onOpenTools = {
+                                viewModel.clearToolFeedback()
+                                currentScreen = ActiveScreen.TOOLS
+                            },
                             onOpenGuide = { currentScreen = ActiveScreen.GUIDE },
                             onOpenSettings = { currentScreen = ActiveScreen.SETTINGS },
                             onAutoTriggerChanged = viewModel::onAutoTriggerChanged,
                             onPortInputChanged = viewModel::onPortInputChanged,
+                            onTargetIpChanged = viewModel::onTargetIpInputChanged,
+                            onTestWifiPort = viewModel::onTestWifiPortClicked,
                             onTriggerClick = viewModel::onManualTriggerClicked,
                             onRescanClick = { viewModel.scanForUsbDevices(allowAutoTrigger = false) },
                             onClearLogs = viewModel::clearLogs
+                        )
+                    }
+
+                    ActiveScreen.TOOLS -> {
+                        ToolsScreen(
+                            state = state,
+                            onBack = { currentScreen = ActiveScreen.HOME },
+                            onRescanUsb = { viewModel.scanForUsbDevices(allowAutoTrigger = false) },
+                            onStartShizuku = viewModel::onStartShizukuClicked,
+                            onGrantPackageChanged = viewModel::onGrantPackageChanged,
+                            onSelectPermission = viewModel::onSelectPermission,
+                            onGrantPermission = viewModel::onGrantPermissionClicked,
+                            onPickApkClick = {
+                                apkPickerLauncher.launch(
+                                    arrayOf(
+                                        "application/vnd.android.package-archive",
+                                        "application/octet-stream"
+                                    )
+                                )
+                            },
+                            onRebootConfirmed = viewModel::onRebootConfirmed
                         )
                     }
 
@@ -189,7 +227,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestUsbPermission(device: UsbDevice) {
-        // Explicit intent dengan packageName diperlukan untuk PendingIntent FLAG_MUTABLE pada Android 14+ (API 34+)
         val permissionIntent = Intent(ACTION_USB_PERMISSION).apply {
             setPackage(packageName)
         }

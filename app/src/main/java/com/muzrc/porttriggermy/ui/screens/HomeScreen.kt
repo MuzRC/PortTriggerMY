@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Usb
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -70,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.muzrc.porttriggermy.BuildConfig
 import com.muzrc.porttriggermy.R
+import com.muzrc.porttriggermy.core.network.TcpPingResult
 import com.muzrc.porttriggermy.ui.theme.AccentCyan
 import com.muzrc.porttriggermy.ui.theme.BgDark
 import com.muzrc.porttriggermy.ui.theme.BorderDark
@@ -94,10 +97,13 @@ import com.muzrc.porttriggermy.ui.theme.TextSecondary
 @Composable
 fun HomeScreen(
     state: HomeUiState,
+    onOpenTools: () -> Unit,
     onOpenGuide: () -> Unit,
     onOpenSettings: () -> Unit,
     onAutoTriggerChanged: (Boolean) -> Unit,
     onPortInputChanged: (String) -> Unit,
+    onTargetIpChanged: (String) -> Unit,
+    onTestWifiPort: () -> Unit,
     onTriggerClick: () -> Unit,
     onRescanClick: () -> Unit,
     onClearLogs: () -> Unit
@@ -132,6 +138,13 @@ fun HomeScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onOpenTools) {
+                        Icon(
+                            imageVector = Icons.Rounded.Build,
+                            contentDescription = stringResource(R.string.cd_tools),
+                            tint = StatusSuccessAccent
+                        )
+                    }
                     IconButton(onClick = onOpenGuide) {
                         Icon(
                             imageVector = Icons.Rounded.MenuBook,
@@ -159,6 +172,20 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             StatusHeroCard(state = state)
+
+            if (state.phase == TriggerPhase.SUCCESS || state.targetIpInput.isNotBlank()) {
+                WifiConnectTestCard(
+                    state = state,
+                    onTargetIpChanged = onTargetIpChanged,
+                    onCopyCommand = { cmd ->
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        val clip = ClipData.newPlainText("ADB Connect Command", cmd)
+                        clipboard.setPrimaryClip(clip)
+                        Toast.makeText(context, context.getString(R.string.msg_cmd_copied), Toast.LENGTH_SHORT).show()
+                    },
+                    onTestWifiPort = onTestWifiPort
+                )
+            }
 
             if (state.phase == TriggerPhase.IDLE || state.phase == TriggerPhase.ERROR) {
                 QuickGuideBanner(onOpenGuide = onOpenGuide)
@@ -296,6 +323,169 @@ private fun StatusHeroCard(state: HomeUiState) {
 }
 
 @Composable
+private fun WifiConnectTestCard(
+    state: HomeUiState,
+    onTargetIpChanged: (String) -> Unit,
+    onCopyCommand: (String) -> Unit,
+    onTestWifiPort: () -> Unit
+) {
+    val activePort = if (state.phase == TriggerPhase.SUCCESS) state.successPort else state.validPort
+    val cleanIp = state.targetIpInput.trim()
+    val adbConnectCmd = if (cleanIp.isNotEmpty()) "adb connect $cleanIp:$activePort" else ""
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceDark),
+        border = BorderStroke(1.dp, StatusSuccessBorder.copy(alpha = 0.55f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Rounded.Wifi,
+                    contentDescription = null,
+                    tint = StatusSuccessAccent,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.target_ip_label),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            OutlinedTextField(
+                value = state.targetIpInput,
+                onValueChange = onTargetIpChanged,
+                label = { Text(stringResource(R.string.target_ip_input_label)) },
+                placeholder = { Text(stringResource(R.string.target_ip_hint)) },
+                singleLine = true,
+                enabled = !state.isTestingWifi,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = AccentCyan,
+                    unfocusedBorderColor = BorderDark,
+                    focusedTextColor = TextPrimary,
+                    unfocusedTextColor = TextPrimary,
+                    focusedLabelColor = AccentCyan,
+                    unfocusedLabelColor = TextSecondary
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (adbConnectCmd.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(BgDark)
+                        .border(1.dp, BorderDark, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        text = adbConnectCmd,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = AccentCyan,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 13.sp
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { onCopyCommand(adbConnectCmd) },
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, BorderDark),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ContentCopy,
+                            contentDescription = null,
+                            tint = TextPrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.btn_copy_cmd),
+                            color = TextPrimary,
+                            fontSize = 12.sp
+                        )
+                    }
+
+                    Button(
+                        onClick = onTestWifiPort,
+                        enabled = !state.isTestingWifi,
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = StatusSuccessAccent,
+                            contentColor = BgDark
+                        ),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        if (state.isTestingWifi) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = BgDark,
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.btn_testing_wifi),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Wifi,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.btn_test_wifi),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
+            when (val ping = state.wifiPingResult) {
+                is TcpPingResult.Reachable -> {
+                    Text(
+                        text = stringResource(R.string.wifi_ping_ok, ping.port, ping.host, ping.latencyMs),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = StatusSuccessAccent,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                is TcpPingResult.Unreachable -> {
+                    Text(
+                        text = stringResource(R.string.wifi_ping_fail, ping.host, ping.port, ping.reason),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = StatusErrorAccent
+                    )
+                }
+
+                null -> Unit
+            }
+        }
+    }
+}
+
+@Composable
 private fun QuickGuideBanner(onOpenGuide: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -404,7 +594,7 @@ private fun ControlsCard(
                     null
                 },
                 singleLine = true,
-                enabled = !state.isBusy,
+                enabled = !state.isBusy && !state.isToolRunning,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = AccentCyan,
@@ -423,7 +613,7 @@ private fun ControlsCard(
             ) {
                 Button(
                     onClick = onTriggerClick,
-                    enabled = !state.isBusy && !state.isPortError,
+                    enabled = !state.isBusy && !state.isToolRunning && !state.isPortError,
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = AccentCyan,
@@ -451,7 +641,7 @@ private fun ControlsCard(
 
                 OutlinedButton(
                     onClick = onRescanClick,
-                    enabled = !state.isBusy,
+                    enabled = !state.isBusy && !state.isToolRunning,
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, BorderDark),
                     modifier = Modifier.height(50.dp)

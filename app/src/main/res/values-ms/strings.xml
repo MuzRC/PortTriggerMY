@@ -105,4 +105,68 @@
 
     <string name="settings_about_title">Perihal</string>
     <string name="settings_about_author">Dibangunkan oleh MuzRC • Pencetus USB OTG ADB Ringan</string>
+
+    <!-- Fasa 4 & 5: Auto-IP, Uji Port Wi-Fi & Alatan OTG Lanjutan -->
+    <string name="cd_tools">Alatan OTG</string>
+    <string name="target_ip_label">Arahan Wi-Fi Dikesan</string>
+    <string name="target_ip_input_label">IP Wi-Fi Sasaran</string>
+    <string name="target_ip_hint">192.168.0.107</string>
+    <string name="btn_copy_cmd">Salin Arahan</string>
+    <string name="msg_cmd_copied">Arahan disalin ke papan keratan.</string>
+    <string name="btn_test_wifi">Uji Port Wi-Fi</string>
+    <string name="btn_testing_wifi">Menguji Wi-Fi…</string>
+    <string name="wifi_ping_ok">Port %1$d aktif di %2$s (%3$d ms) — Sedia sambung dari Termux/PC!</string>
+    <string name="wifi_ping_fail">Gagal capai %1$s:%2$d (%3$s)</string>
+
+    <!-- Log Enjin (Fasa 4) -->
+    <string name="log_fetch_ip_start">Membaca alamat IP Wi-Fi peranti sasaran…</string>
+    <string name="log_fetch_ip_ok">IP Wi-Fi sasaran dikesan: %1$s</string>
+    <string name="log_fetch_ip_none">IP Wi-Fi tidak dikesan (pastikan Wi-Fi peranti sasaran ON).</string>
+    <string name="log_shizuku_start">Memulakan servis Shizuku di peranti sasaran…</string>
+    <string name="log_shizuku_ok">Arahan mula Shizuku berjaya dihantar.</string>
+    <string name="err_shizuku_not_installed">Aplikasi Shizuku belum dipasang pada peranti sasaran.</string>
+    <string name="err_shizuku_bin_missing">Fail pemula Shizuku tidak ditemui. Buka aplikasi Shizuku sekali di peranti sasaran dahulu.</string>
+    <string name="log_grant_start">Memberikan izin %1$s kepada %2$s…</string>
+    <string name="log_grant_ok">Izin %1$s berjaya diberikan kepada %2$s!</string>
+    <string name="err_invalid_package">Nama pakej tidak sah (contoh: com.muzrc.voltpulse).</string>
+    <string name="err_invalid_permission">Format kebenaran tidak sah.</string>
+    <string name="log_apk_push_start">Menghantar fail APK melalui USB OTG: %1$s…</string>
+    <string name="log_apk_installing">Memasang APK pada peranti sasaran…</string>
+    <string name="log_apk_install_ok">APK berjaya dipasang: %1$s</string>
+    <string name="log_reboot_start">Menghantar arahan but semula (%1$s)…</string>
+    <string name="log_reboot_ok">Arahan but semula berjaya dihantar (%1$s).</string>
+
+    <!-- Skrin Alatan OTG (Fasa 5) -->
+    <string name="tools_title">Alatan OTG</string>
+    <string name="tools_device_ready">Bersambung: %1$s</string>
+    <string name="tools_device_missing">Tiada peranti ADB OTG dikesan. Sambungkan kabel OTG dahulu.</string>
+
+    <string name="tool_shizuku_title">Mula Shizuku Satu Klik</string>
+    <string name="tool_shizuku_desc">Menghidupkan servis Shizuku pada peranti sasaran melalui OTG tanpa PC. Perlu pasang aplikasi Shizuku di peranti sasaran dahulu.</string>
+    <string name="btn_start_shizuku">Mula Shizuku Sekarang</string>
+
+    <string name="tool_grant_title">Beri Izin Khas (pm grant)</string>
+    <string name="tool_grant_desc">Berikan kebenaran khas ADB terus melalui OTG (tidak perlu Shizuku di peranti sasaran).</string>
+    <string name="tool_grant_pkg_label">Nama Pakej Sasaran</string>
+    <string name="tool_grant_pkg_hint">com.muzrc.voltpulse</string>
+    <string name="btn_grant_perm">Beri Izin</string>
+
+    <string name="tool_apk_title">Pasang APK Melalui OTG</string>
+    <string name="tool_apk_desc">Pilih fail .apk daripada telefon Host ini dan pasang terus ke peranti Android sasaran.</string>
+    <string name="btn_pick_apk">Pilih &amp; Pasang APK</string>
+    <string name="apk_progress_uploading">Menghantar APK: %1$d%%</string>
+    <string name="apk_progress_uploading_bytes">Menghantar APK: %1$s…</string>
+    <string name="apk_progress_installing">Memasang pada peranti sasaran…</string>
+
+    <string name="tool_power_title">Kawalan Kuasa Peranti</string>
+    <string name="tool_power_desc">But semula peranti sasaran dengan selamat (berguna jika butang fizikal rosak).</string>
+    <string name="btn_reboot_normal">Reboot</string>
+    <string name="btn_reboot_recovery">Recovery</string>
+    <string name="btn_reboot_bootloader">Bootloader</string>
+    <string name="dialog_reboot_title">Sahkan %1$s?</string>
+    <string name="dialog_reboot_body">Peranti sasaran akan terus dimulakan semula ke mod %1$s. Nota: Reboot akan menetapkan semula port 5555 pada Android 8 non-root.</string>
+    <string name="btn_confirm">Teruskan</string>
+    <string name="btn_cancel">Batal</string>
+
+    <string name="tool_status_running">Menjalankan arahan OTG…</string>
 </resources>

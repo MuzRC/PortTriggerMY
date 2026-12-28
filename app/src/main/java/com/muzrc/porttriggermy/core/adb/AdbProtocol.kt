@@ -4,7 +4,17 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * Definisi pemalar dan pembina/penghurai paket protokol USB ADB (versi 1.0).
+ * Mod but semula peranti melalui saluran rasmi ADB `reboot:`.
+ */
+enum class RebootMode(val adbDestination: String) {
+    SYSTEM("reboot:"),
+    RECOVERY("reboot:recovery"),
+    BOOTLOADER("reboot:bootloader")
+}
+
+/**
+ * Definisi pemalar dan pembina/penghurai paket protokol USB ADB (versi 1.0)
+ * termasuk sokongan aliran WRTE, protokol SYNC (hantar APK), dan arahan Reboot.
  */
 object AdbProtocol {
 
@@ -20,9 +30,9 @@ object AdbProtocol {
     const val A_WRTE = 0x45545257
     const val A_AUTH = 0x48545541
 
-    // Versi protokol dan saiz data maksimum serasi Android 8+
+    // Versi protokol dan saiz data maksimum (dirunding dengan peranti sasaran semasa CNXN)
     const val A_VERSION = 0x01000000
-    const val CONNECT_MAXDATA = 4096
+    const val CONNECT_MAXDATA = 256 * 1024
 
     // Jenis AUTH
     const val AUTH_TYPE_TOKEN = 1
@@ -33,6 +43,14 @@ object AdbProtocol {
     const val USB_CLASS_ADB = 0xFF
     const val USB_SUBCLASS_ADB = 0x42
     const val USB_PROTOCOL_ADB = 0x01
+
+    // Sub-arahan protokol ADB SYNC (4-bait ASCII)
+    const val SYNC_ID_SEND = "SEND"
+    const val SYNC_ID_DATA = "DATA"
+    const val SYNC_ID_DONE = "DONE"
+    const val SYNC_ID_OKAY = "OKAY"
+    const val SYNC_ID_FAIL = "FAIL"
+    const val SYNC_DATA_MAX = 64 * 1024 // 64 KB maksimum standard ADB SYNC
 
     data class AdbMessage(
         val command: Int,
@@ -119,6 +137,11 @@ object AdbProtocol {
         return header to payload
     }
 
+    fun buildWritePacket(localId: Int, remoteId: Int, data: ByteArray): Pair<ByteArray, ByteArray> {
+        val header = buildHeader(A_WRTE, localId, remoteId, data)
+        return header to data
+    }
+
     fun buildOkayPacket(localId: Int, remoteId: Int): Pair<ByteArray, ByteArray> {
         val header = buildHeader(A_OKAY, localId, remoteId)
         return header to ByteArray(0)
@@ -127,5 +150,39 @@ object AdbProtocol {
     fun buildClosePacket(localId: Int, remoteId: Int): Pair<ByteArray, ByteArray> {
         val header = buildHeader(A_CLSE, localId, remoteId)
         return header to ByteArray(0)
+    }
+
+    /**
+     * Membina payload arahan SYNC `SEND` ("SEND" + panjang + "<laluan>,<mod>").
+     * Mod 33188 = 0100644 (fail biasa rw-r--r--).
+     */
+    fun buildSyncSendPayload(remotePath: String, unixMode: Int = 33188): ByteArray {
+        val spec = "$remotePath,$unixMode".toByteArray(Charsets.UTF_8)
+        val buf = ByteBuffer.allocate(8 + spec.size).order(ByteOrder.LITTLE_ENDIAN)
+        buf.put(SYNC_ID_SEND.toByteArray(Charsets.US_ASCII))
+        buf.putInt(spec.size)
+        buf.put(spec)
+        return buf.array()
+    }
+
+    /**
+     * Membina payload ketulan SYNC `DATA` ("DATA" + panjang + bait data).
+     */
+    fun buildSyncDataPayload(source: ByteArray, length: Int): ByteArray {
+        val buf = ByteBuffer.allocate(8 + length).order(ByteOrder.LITTLE_ENDIAN)
+        buf.put(SYNC_ID_DATA.toByteArray(Charsets.US_ASCII))
+        buf.putInt(length)
+        buf.put(source, 0, length)
+        return buf.array()
+    }
+
+    /**
+     * Membina payload penutup SYNC `DONE` ("DONE" + cap masa Unix dalam saat).
+     */
+    fun buildSyncDonePayload(mtimeSeconds: Int): ByteArray {
+        val buf = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN)
+        buf.put(SYNC_ID_DONE.toByteArray(Charsets.US_ASCII))
+        buf.putInt(mtimeSeconds)
+        return buf.array()
     }
 }
