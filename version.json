@@ -1,6 +1,6 @@
 {
-  "latestVersion": "1.0.9",
-  "versionCode": 9,
-  "releaseNotes": "feat(fasa4-fasa5): Auto-IP Wi-Fi, Uji Port TCP, Mula Shizuku, pm grant, Sideload APK OTG dan Kawalan Reboot",
-  "downloadUrl": "https://github.com/MuzRC/PortTriggerMY/releases/download/v1.0.9/PortTriggerMY-v1.0.9-signed.apk"
+  "latestVersion": "1.0.11",
+  "versionCode": 11,
+  "releaseNotes": "chore(gradle): tambah tapisan bahasa en dan ms untuk kecilkan saiz APK",
+  "downloadUrl": "https://github.com/MuzRC/PortTriggerMY/releases/download/v1.0.11/PortTriggerMY-v1.0.11-signed.apk"
 }
