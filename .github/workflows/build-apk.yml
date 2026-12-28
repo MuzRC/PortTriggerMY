@@ -6,6 +6,8 @@ on:
       - main
     paths-ignore:
       - 'version.json'
+      - 'PANDUAN_HANDOFF_AI.txt'
+      - 'README.md'
   workflow_dispatch:
 
 concurrency:
@@ -39,16 +41,18 @@ jobs:
             APP_VERSION="1.0.${TOTAL_COMMITS}"
           fi
 
-          echo "APP_VERSION=$APP_VERSION" >> $GITHUB_ENV
-          echo "VERSION_CODE=$TOTAL_COMMITS" >> $GITHUB_ENV
+          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$TOTAL_COMMITS" >> "$GITHUB_ENV"
           echo "Versi APK Dijana: v$APP_VERSION (Build Code: $TOTAL_COMMITS)"
 
-          echo "### PortTriggerMY v${APP_VERSION}" > release_notes.md
-          echo "Binaan automatik untuk commit build #${TOTAL_COMMITS}." >> release_notes.md
-          echo "" >> release_notes.md
-          echo "#### Perubahan Terkini:" >> release_notes.md
-          git log -10 --pretty=format:"* %s (%h)" >> release_notes.md
-          echo "" >> release_notes.md
+          {
+            echo "### PortTriggerMY v${APP_VERSION}"
+            echo "Binaan automatik untuk commit build #${TOTAL_COMMITS}."
+            echo ""
+            echo "#### Perubahan Terkini:"
+            git log -10 --pretty=format:"* %s (%h)"
+            echo ""
+          } > release_notes.md
 
       # 3. Setup Java JDK 21
       - name: 3. Setup Java JDK 21
@@ -57,54 +61,70 @@ jobs:
           distribution: 'zulu'
           java-version: '21'
 
-      # 4. Suntik Versi Dinamik ke dalam app/build.gradle.kts
-      - name: 4. Kemas Kini Versi dalam Gradle
+      # 4. Setup Gradle 8.9 (Elak konflik Gradle sistem & aktifkan cache automatik)
+      - name: 4. Setup Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      # 5. Suntik Versi Dinamik ke dalam app/build.gradle.kts
+      - name: 5. Kemas Kini Versi dalam Gradle
         run: |
           GRADLE_FILE="app/build.gradle.kts"
-          if [ -f "$GRADLE_FILE" ]; then
-            echo "Mengemas kini versi ke $APP_VERSION (code: $VERSION_CODE)..."
-            sed -i "s/versionCode = [0-9]*/versionCode = $VERSION_CODE/g" "$GRADLE_FILE"
-            sed -i "s/versionName = \".*\"/versionName = \"$APP_VERSION\"/g" "$GRADLE_FILE"
+          if [ ! -f "$GRADLE_FILE" ]; then
+            echo "RALAT: $GRADLE_FILE tidak dijumpai."
+            exit 1
           fi
-
-      # 5. Jana Gradle Wrapper jika belum ada & Beri Kebenaran
-      - name: 5. Sediakan Gradle Wrapper
-        run: |
-          if [ ! -f "gradlew" ]; then
-            gradle wrapper --gradle-version 8.9
-          fi
-          chmod +x gradlew
+          echo "Mengemas kini versi ke $APP_VERSION (code: $VERSION_CODE)..."
+          sed -i "s/versionCode = [0-9]*/versionCode = $VERSION_CODE/g" "$GRADLE_FILE"
+          sed -i "s/versionName = \".*\"/versionName = \"$APP_VERSION\"/g" "$GRADLE_FILE"
 
       # 6. Compile Release APK
       - name: 6. Compile Release APK
-        run: ./gradlew assembleRelease --no-daemon --stacktrace
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x gradlew
+            ./gradlew assembleRelease --no-daemon --stacktrace
+          else
+            gradle assembleRelease --no-daemon --stacktrace
+          fi
 
       # 7. Zipalign & Tandatangan APK
       - name: 7. Zipalign & Sign APK
         run: |
           APK_DIR="app/build/outputs/apk/release"
 
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > release.keystore
+          if [ -z "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "RALAT: Secret KEYSTORE_BASE64 kosong."
+            exit 1
+          fi
 
-          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
+          printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | tr -d '\r\n ' | base64 -d > release.keystore
+
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           echo "Build-Tools Digunakan: $BUILD_TOOLS"
 
-          UNSIGNED_APK=$(find $APK_DIR -name "*unsigned.apk" -o -name "*-release.apk" | head -n 1)
+          UNSIGNED_APK=$(find "$APK_DIR" -maxdepth 1 \( -name "*unsigned.apk" -o -name "*-release.apk" \) | head -n 1)
+          if [ -z "$UNSIGNED_APK" ] || [ ! -f "$UNSIGNED_APK" ]; then
+            echo "RALAT: Fail APK release tidak dijumpai dalam $APK_DIR"
+            ls -la "$APK_DIR" || true
+            exit 1
+          fi
 
-          $BUILD_TOOLS/zipalign -v -p 4 "$UNSIGNED_APK" "$APK_DIR/aligned.apk"
+          "$BUILD_TOOLS/zipalign" -v -p 4 "$UNSIGNED_APK" "$APK_DIR/aligned.apk"
 
           FINAL_APK_NAME="PortTriggerMY-v${APP_VERSION}-signed.apk"
 
-          $BUILD_TOOLS/apksigner sign --ks release.keystore \
+          "$BUILD_TOOLS/apksigner" sign --ks release.keystore \
             --ks-key-alias "${{ secrets.KEY_ALIAS }}" \
-            --ks-pass pass:"${{ secrets.STORE_PASSWORD }}" \
-            --key-pass pass:"${{ secrets.KEY_PASSWORD }}" \
+            --ks-pass "pass:${{ secrets.STORE_PASSWORD }}" \
+            --key-pass "pass:${{ secrets.KEY_PASSWORD }}" \
             --out "$APK_DIR/$FINAL_APK_NAME" \
             "$APK_DIR/aligned.apk"
 
-          $BUILD_TOOLS/apksigner verify --verbose "$APK_DIR/$FINAL_APK_NAME"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$APK_DIR/$FINAL_APK_NAME"
 
-          echo "SIGNED_APK_PATH=$APK_DIR/$FINAL_APK_NAME" >> $GITHUB_ENV
+          echo "SIGNED_APK_PATH=$APK_DIR/$FINAL_APK_NAME" >> "$GITHUB_ENV"
           rm -f release.keystore "$APK_DIR/aligned.apk"
 
       # 8. Muat Naik ke GitHub Releases
@@ -121,9 +141,14 @@ jobs:
       # 9. Kemaskini & Push version.json Secara Automatik ke Repo
       - name: 9. Kemaskini version.json di GitHub
         run: |
-          python3 -c '
-          import json, os, subprocess
-          latest_msg = subprocess.check_output(["git", "log", "-1", "--pretty=%s"]).decode().strip()
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+
+          latest_msg = subprocess.check_output(
+              ["git", "log", "-1", "--pretty=%s"]
+          ).decode("utf-8", errors="replace").strip()
           app_ver = os.environ["APP_VERSION"]
           ver_code = int(os.environ["VERSION_CODE"])
           repo = os.environ["GITHUB_REPOSITORY"]
@@ -131,19 +156,20 @@ jobs:
               "latestVersion": app_ver,
               "versionCode": ver_code,
               "releaseNotes": latest_msg or f"Kemaskini baharu PortTriggerMY v{app_ver}",
-              "downloadUrl": f"https://github.com/{repo}/releases/download/v{app_ver}/PortTriggerMY-v{app_ver}-signed.apk"
+              "downloadUrl": f"https://github.com/{repo}/releases/download/v{app_ver}/PortTriggerMY-v{app_ver}-signed.apk",
           }
-          with open("version.json", "w") as f:
-              json.dump(payload, f, indent=2)
+          with open("version.json", "w", encoding="utf-8") as f:
+              json.dump(payload, f, indent=2, ensure_ascii=False)
               f.write("\n")
-          '
+          PY
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add version.json
           if ! git diff --staged --quiet; then
             git commit -m "chore: kemaskini version.json ke v${APP_VERSION} (build ${VERSION_CODE}) [skip ci]"
-            git push origin HEAD:${{ github.ref_name }}
+            git pull --rebase origin "${{ github.ref_name }}"
+            git push origin "HEAD:${{ github.ref_name }}"
           fi
 
       # 10. Simpan ke Actions Artifacts

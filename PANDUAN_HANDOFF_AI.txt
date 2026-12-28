@@ -22,6 +22,7 @@ PANDUAN HANDOFF AI - PROJEK PORTTRIGGERMY
 - Matlamat Utama   : Aplikasi Android mini USB OTG Host untuk menghantar arahan
                      protokol ADB `tcpip:5555` terus ke peranti Android 8 (non-root)
                      melalui adapter OTG + kabel USB-A, tanpa perlu PC.
+                     Dilengkapi skrin panduan fungsi dan senarai peralatan di dalam app.
 - Bahasa Antaramuka: Dwibahasa (Bahasa Melayu & English)
 - Secrets GitHub   : KEYSTORE_BASE64, KEY_ALIAS, STORE_PASSWORD, KEY_PASSWORD, GEMINI_API_KEY
 
@@ -33,7 +34,32 @@ PANDUAN HANDOFF AI - PROJEK PORTTRIGGERMY
 │   └── workflows
 │       └── build-apk.yml
 ├── PANDUAN_HANDOFF_AI.txt
-└── (Fail kod Android/Gradle akan dipetakan selepas Fasa 1 dijana)
+├── build.gradle.kts
+├── gradle
+│   └── libs.versions.toml
+├── gradle.properties
+├── settings.gradle.kts
+└── app
+    ├── build.gradle.kts
+    ├── proguard-rules.pro
+    └── src
+        └── main
+            ├── AndroidManifest.xml
+            └── res
+                ├── drawable
+                │   ├── ic_launcher_background.xml
+                │   └── ic_launcher_foreground.xml
+                ├── mipmap-anydpi-v26
+                │   ├── ic_launcher.xml
+                │   └── ic_launcher_round.xml
+                ├── values
+                │   ├── colors.xml
+                │   ├── strings.xml
+                │   └── themes.xml
+                ├── values-ms
+                │   └── strings.xml
+                └── xml
+                    └── device_filter.xml
 ====================================================================
 [TAMAT STRUKTUR FAIL PROJEK]
 ====================================================================
@@ -43,13 +69,16 @@ REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
 ====================================================================
 
 ### 1. SUDAH DILAKSANAKAN
-- Fasa 0 (Asas Repo & CI/CD): Penyediaan `.github/workflows/build-apk.yml` (disesuaikan untuk PortTriggerMY menggunakan JDK 21, auto-versioning dari commit count, signing guna secrets repo, GitHub Release, auto-update `version.json`, dan concurrency control) serta fail `PANDUAN_HANDOFF_AI.txt`.
+- Fasa 0 (Asas Repo & CI/CD): Penyediaan `.github/workflows/build-apk.yml` dan `PANDUAN_HANDOFF_AI.txt`.
+- Fasa 1 (Semakan & Pengukuhan YML + Rangka Asas Android & Dwibahasa):
+  - Semakan & pembaikan `.github/workflows/build-apk.yml`: menukar penyediaan Gradle ke `gradle/actions/setup-gradle@v4` (Gradle 8.9) bagi mengelakkan konflik Gradle sistem & mengaktifkan cache, mengukuhkan nyahkod `KEYSTORE_BASE64` (buang aksara ruang/baris baharu), menambah semakan kewujudan APK sebelum `zipalign`, menukar skrip Python `version.json` ke heredoc bersih, menambah `git pull --rebase` sebelum push `version.json`, dan mengabaikan `PANDUAN_HANDOFF_AI.txt` serta `README.md` dalam `paths-ignore`.
+  - Menjana fail binaan Gradle (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/libs.versions.toml`, `app/build.gradle.kts` dengan R8 minify & shrink resources, serta `app/proguard-rules.pro`).
+  - Menjana `AndroidManifest.xml` (mod `singleTop` + penapis `USB_DEVICE_ATTACHED`), `res/xml/device_filter.xml` (antaramuka ADB 255/66/1), ikon adaptif vektor, tema gelap `themes.xml`, `colors.xml`, serta sumber teks penuh dwibahasa (`values/strings.xml` & `values-ms/strings.xml`) termasuk kandungan skrin Panduan & Peralatan.
 
 ### 2. SEDANG DILAKSANAKAN
-- Menunggu pengguna memuat naik/mengekstrak fail `.github/workflows/build-apk.yml` dan `PANDUAN_HANDOFF_AI.txt` ke dalam repo `MuzRC/PortTriggerMY` melalui Termux.
+- Menunggu pengguna mengekstrak ZIP Fasa 1 ke dalam repo `MuzRC/PortTriggerMY` dan memberi arahan untuk menjana Fasa 2. (Nota: Kompilasi penuh APK akan lulus selepas Fasa 2 & Fasa 3 lengkap dengan `MainActivity.kt`).
 
 ### 3. DALAM PERANCANGAN
-- Fasa 1: Rangka asas projek Android (Gradle, `libs.versions.toml`, `AndroidManifest.xml` dengan `USB_DEVICE_ATTACHED` filter, `device_filter.xml`, ikon & sumber dwibahasa BM/EN).
-- Fasa 2: Enjin teras USB OTG ADB Host (`UsbManager` API, pengesanan antaramuka ADB 0xFF/0x42/0x01, pengurusan kunci RSA tempatan `adbkey`, handshake `CNXN`/`AUTH`, dan arahan `OPEN tcpip:5555`).
-- Fasa 3: Antara muka Jetpack Compose ringkas (status sambungan OTG, mod auto-trigger bila dicucuk, log ringkas, butang tembak `tcpip:5555` manual, dan sokongan dwibahasa).
-- Fasa 4: Semakan binaan APK pertama di GitHub Actions dan ujian sebenar dengan peranti Android 8 (non-root) menggunakan adapter OTG + kabel USB-A.
+- Fasa 2: Enjin teras USB OTG ADB Host & utiliti (`AdbKeyManager.kt`, `AdbProtocol.kt`, `UsbAdbClient.kt`, `AppPreferences.kt`, `LocaleHelper.kt`, dan `UpdateChecker.kt`).
+- Fasa 3: Antara muka Jetpack Compose (`Color.kt`, `Theme.kt`, `Type.kt`, `HomeViewModel.kt`, `HomeScreen.kt`, `GuideScreen.kt`, `SettingsScreen.kt`, dan `MainActivity.kt`).
+- Fasa 4: Binaan APK pertama di GitHub Actions dan ujian sebenar menggunakan Realme 9i + adapter OTG + kabel USB-A ke peranti Android 8 (non-root).

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PortTriggerMY</string>
+    <string name="app_tagline">Pencetus ADB TCP/IP USB OTG</string>
+
+    <!-- Navigasi & Bar Atas -->
+    <string name="cd_guide">Panduan &amp; Peralatan</string>
+    <string name="cd_settings">Tetapan</string>
+    <string name="cd_back">Kembali</string>
+    <string name="version_label">v%1$s</string>
+
+    <!-- Kad Status -->
+    <string name="status_idle_title">Menunggu Peranti OTG</string>
+    <string name="status_idle_desc">Sambungkan peranti Android sasaran guna adapter OTG + kabel data USB-A.</string>
+    <string name="status_detected_title">Peranti ADB Dikesan</string>
+    <string name="status_detected_desc">Sedia hantar tcpip:%1$d ke %2$s.</string>
+    <string name="status_permission_title">Menunggu Izin USB</string>
+    <string name="status_permission_desc">Benarkan pop-up akses USB di telefon Host ini untuk meneruskan.</string>
+    <string name="status_connecting_title">Menyambung &amp; Mengesahkan…</string>
+    <string name="status_connecting_desc">Jika keluar pop-up di peranti sasaran, tekan "Always allow from this computer".</string>
+    <string name="status_success_title">Port %1$d Aktif!</string>
+    <string name="status_success_desc">Boleh cabut kabel OTG sekarang, kemudian sambung ikut Wi-Fi guna: adb connect &lt;IP&gt;:%1$d</string>
+    <string name="status_error_title">Gagal Mengaktifkan Port</string>
+    <string name="status_error_desc">%1$s</string>
+
+    <!-- Kawalan Skrin Utama -->
+    <string name="auto_trigger_title">Auto-Tembak bila OTG Dicucuk</string>
+    <string name="auto_trigger_desc">Hantar arahan tcpip secara automatik sebaik sahaja peranti ADB disambungkan.</string>
+    <string name="port_label">Port TCP Sasaran</string>
+    <string name="port_hint">5555</string>
+    <string name="port_invalid">Nombor port mesti antara 1024 hingga 65535.</string>
+    <string name="btn_trigger_now">Tembak tcpip:%1$d</string>
+    <string name="btn_triggering">Menghantar Arahan…</string>
+    <string name="btn_rescan_usb">Imbas Semula USB</string>
+    <string name="tip_missing_device">Tidak dikesan? Pastikan OTG Connection ON di telefon ini &amp; USB Debugging ON di peranti sasaran.</string>
+    <string name="btn_open_guide">Lihat Panduan &amp; Peralatan</string>
+
+    <!-- Terminal Log Ringkas -->
+    <string name="log_section_title">Log Aktiviti</string>
+    <string name="log_empty">Belum ada aktiviti. Cucuk kabel OTG untuk bermula.</string>
+    <string name="btn_copy_log">Salin</string>
+    <string name="btn_clear_log">Kosongkan</string>
+    <string name="msg_log_copied">Log disalin ke papan keratan.</string>
+
+    <!-- Mesej Log Enjin ADB -->
+    <string name="log_scan_start">Mengimbas peranti USB yang bersambung…</string>
+    <string name="log_no_adb_device">Tiada antaramuka ADB Android (0xFF/0x42/0x01) ditemui.</string>
+    <string name="log_device_found">Peranti ADB ditemui: %1$s (VID:%2$04X PID:%3$04X)</string>
+    <string name="log_request_usb_perm">Meminta kebenaran USB daripada Android…</string>
+    <string name="log_usb_perm_denied">Kebenaran akses USB ditolak oleh pengguna.</string>
+    <string name="log_usb_open_ok">Antaramuka USB dibuka. Memulakan handshake ADB…</string>
+    <string name="log_rsa_ready">Kunci RSA 2048-bit dimuatkan.</string>
+    <string name="log_auth_sign">Menandatangani token AUTH guna kunci RSA tersimpan…</string>
+    <string name="log_auth_pubkey">Menghantar kunci awam RSA — sahkan pop-up di skrin peranti sasaran!</string>
+    <string name="log_cnxn_ok">Handshake ADB berjaya (%1$s).</string>
+    <string name="log_send_tcpip">Menghantar arahan: tcpip:%1$d…</string>
+    <string name="log_tcpip_ok">Berjaya! Balasan peranti: %1$s</string>
+    <string name="log_tcpip_done">Port %1$d telah dibuka. Selamat untuk cabut kabel OTG.</string>
+    <string name="log_error_prefix">Ralat: %1$s</string>
+
+    <!-- Skrin Panduan (Penjelasan & Senarai Peralatan) -->
+    <string name="guide_title">Panduan &amp; Peralatan</string>
+    <string name="guide_about_title">Apa Fungsi PortTriggerMY?</string>
+    <string name="guide_about_body">PortTriggerMY dipasang di telefon Host utama anda untuk membuka port ADB TCP/IP (lalai 5555) pada peranti Android lama tanpa root (seperti Android 8) melalui kabel USB OTG—tanpa perlukan PC. Selepas aktif, cabut kabel dan sambung melalui Wi-Fi dari Termux atau PC.</string>
+
+    <string name="guide_hw_title">Peralatan &amp; Persediaan Diperlukan</string>
+    <string name="guide_hw_1_title">1. Telefon Host (Telefon Ini)</string>
+    <string name="guide_hw_1_desc">Pasang PortTriggerMY di sini. Hidupkan "OTG Connection" dalam Tetapan sebelum cucuk kabel.</string>
+    <string name="guide_hw_2_title">2. Adapter USB OTG (Penting!)</string>
+    <string name="guide_hw_2_desc">Guna adapter OTG jenis USB-C Male ke USB-A Female di telefon Host ini. Elakkan sambung kabel USB-C ke USB-C terus kerana sering menyebabkan cas hidup-mati (on-off charging).</string>
+    <string name="guide_hw_3_title">3. Kabel Data USB-A</string>
+    <string name="guide_hw_3_desc">Sambung kabel data biasa USB-A ke USB-C (atau Micro-USB) dari adapter OTG ke peranti sasaran. Kabel cas sahaja tanpa jalur data tidak akan berfungsi.</string>
+    <string name="guide_hw_4_title">4. Peranti Android Sasaran</string>
+    <string name="guide_hw_4_desc">Aktifkan Developer Options dan hidupkan "USB Debugging" pada telefon atau tablet sasaran. Pastikan kedua-dua peranti di Wi-Fi yang sama untuk sambungan tanpa wayar selepas ini.</string>
+
+    <string name="guide_steps_title">Langkah Penggunaan</string>
+    <string name="guide_step_1">1. Hidupkan OTG Connection di telefon Host, kemudian sambung adapter OTG + kabel data USB-A ke peranti sasaran.</string>
+    <string name="guide_step_2">2. Benarkan pop-up akses USB yang muncul di telefon Host ini.</string>
+    <string name="guide_step_3">3. Untuk kali pertama sahaja, tandakan "Always allow from this computer" dan tekan OK di skrin peranti sasaran.</string>
+    <string name="guide_step_4">4. Apabila kad status bertukar HIJAU, cabut kabel dan jalankan: adb connect &lt;IP_SASARAN&gt;:5555</string>
+    <string name="guide_note_reboot">Nota: Pada Android 8 non-root, port 5555 kekal aktif selagi peranti sasaran tidak restart atau kehabisan bateri.</string>
+
+    <!-- Skrin Tetapan -->
+    <string name="settings_title">Tetapan</string>
+    <string name="settings_lang_title">Bahasa Aplikasi</string>
+    <string name="settings_lang_system">Ikut Sistem</string>
+    <string name="settings_lang_ms">Bahasa Melayu</string>
+    <string name="settings_lang_en">English</string>
+
+    <string name="settings_key_title">Kunci RSA ADB</string>
+    <string name="settings_key_desc">Satu kunci RSA 2048-bit disimpan kekal dalam peranti ini supaya peranti sasaran terus mengenali telefon ini selepas kebenaran pertama.</string>
+    <string name="settings_key_created">Cap jari kunci: %1$s</string>
+    <string name="settings_key_not_created">Belum dijana (dijana automatik pada sambungan pertama).</string>
+    <string name="btn_reset_key">Set Semula Kunci RSA</string>
+    <string name="msg_key_reset">Kunci RSA diset semula. Sahkan semula USB Debugging pada sambungan seterusnya.</string>
+
+    <string name="settings_update_title">Kemas Kini Aplikasi</string>
+    <string name="settings_update_desc">Semak keluaran terkini terus dari GitHub (MuzRC/PortTriggerMY).</string>
+    <string name="btn_check_update">Semak Kemas Kini</string>
+    <string name="msg_checking_update">Menyemak GitHub…</string>
+    <string name="msg_up_to_date">Anda menggunakan versi terkini (v%1$s).</string>
+    <string name="msg_update_available">Versi baharu tersedia: v%1$s</string>
+    <string name="btn_open_release">Muat Turun APK</string>
+    <string name="msg_update_failed">Gagal menyemak kemas kini: %1$s</string>
+
+    <string name="settings_about_title">Perihal</string>
+    <string name="settings_about_author">Dibangunkan oleh MuzRC • Pencetus USB OTG ADB Ringan</string>
+</resources>

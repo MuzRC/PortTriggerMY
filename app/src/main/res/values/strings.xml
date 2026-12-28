@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PortTriggerMY</string>
+    <string name="app_tagline">USB OTG ADB TCP/IP Trigger</string>
+
+    <!-- Navigation & Top Bar -->
+    <string name="cd_guide">Guide &amp; Hardware</string>
+    <string name="cd_settings">Settings</string>
+    <string name="cd_back">Back</string>
+    <string name="version_label">v%1$s</string>
+
+    <!-- Status Card -->
+    <string name="status_idle_title">Waiting for OTG Device</string>
+    <string name="status_idle_desc">Connect your target Android device using an OTG adapter + USB-A data cable.</string>
+    <string name="status_detected_title">ADB Device Detected</string>
+    <string name="status_detected_desc">Ready to send tcpip:%1$d to %2$s.</string>
+    <string name="status_permission_title">Waiting for USB Permission</string>
+    <string name="status_permission_desc">Allow USB access on this Host phone to continue.</string>
+    <string name="status_connecting_title">Connecting &amp; Authenticating…</string>
+    <string name="status_connecting_desc">If prompted on the target phone, tap "Always allow from this computer".</string>
+    <string name="status_success_title">Port %1$d Active!</string>
+    <string name="status_success_desc">You can unplug the OTG cable now, then connect via Wi-Fi using: adb connect &lt;IP&gt;:%1$d</string>
+    <string name="status_error_title">Trigger Failed</string>
+    <string name="status_error_desc">%1$s</string>
+
+    <!-- Home Controls -->
+    <string name="auto_trigger_title">Auto-Trigger on OTG Attach</string>
+    <string name="auto_trigger_desc">Automatically send tcpip command as soon as an ADB device is plugged in.</string>
+    <string name="port_label">Target TCP Port</string>
+    <string name="port_hint">5555</string>
+    <string name="port_invalid">Port must be between 1024 and 65535.</string>
+    <string name="btn_trigger_now">Trigger tcpip:%1$d</string>
+    <string name="btn_triggering">Sending Command…</string>
+    <string name="btn_rescan_usb">Rescan USB</string>
+    <string name="tip_missing_device">Not detected? Enable OTG Connection on this phone &amp; USB Debugging on target.</string>
+    <string name="btn_open_guide">View Guide &amp; Hardware</string>
+
+    <!-- Mini Log Terminal -->
+    <string name="log_section_title">Activity Log</string>
+    <string name="log_empty">No activity yet. Plug in an OTG cable to begin.</string>
+    <string name="btn_copy_log">Copy</string>
+    <string name="btn_clear_log">Clear</string>
+    <string name="msg_log_copied">Log copied to clipboard.</string>
+
+    <!-- ADB Engine Log Messages -->
+    <string name="log_scan_start">Scanning connected USB devices…</string>
+    <string name="log_no_adb_device">No Android ADB interface (0xFF/0x42/0x01) found.</string>
+    <string name="log_device_found">Found ADB device: %1$s (VID:%2$04X PID:%3$04X)</string>
+    <string name="log_request_usb_perm">Requesting Android USB permission…</string>
+    <string name="log_usb_perm_denied">USB permission was denied by user.</string>
+    <string name="log_usb_open_ok">USB interface claimed. Starting ADB handshake…</string>
+    <string name="log_rsa_ready">RSA 2048-bit key loaded.</string>
+    <string name="log_auth_sign">Signing AUTH token with saved RSA key…</string>
+    <string name="log_auth_pubkey">Sending RSA public key — approve prompt on target screen!</string>
+    <string name="log_cnxn_ok">ADB handshake verified (%1$s).</string>
+    <string name="log_send_tcpip">Sending command: tcpip:%1$d…</string>
+    <string name="log_tcpip_ok">Success! Target replied: %1$s</string>
+    <string name="log_tcpip_done">Port %1$d is open. Safe to unplug OTG cable.</string>
+    <string name="log_error_prefix">Error: %1$s</string>
+
+    <!-- Guide Screen (Explanation & Hardware Checklist) -->
+    <string name="guide_title">Guide &amp; Hardware</string>
+    <string name="guide_about_title">What Does PortTriggerMY Do?</string>
+    <string name="guide_about_body">PortTriggerMY runs on your main Host phone to open ADB TCP/IP port (default 5555) on older non-root Android devices (such as Android 8) over USB OTG—without needing a PC. Once enabled, unplug the cable and connect over Wi-Fi from Termux or a PC.</string>
+
+    <string name="guide_hw_title">Required Hardware &amp; Setup</string>
+    <string name="guide_hw_1_title">1. Host Phone (This Phone)</string>
+    <string name="guide_hw_1_desc">Install PortTriggerMY here. Turn ON "OTG Connection" in Settings before plugging in.</string>
+    <string name="guide_hw_2_title">2. USB OTG Adapter (Important!)</string>
+    <string name="guide_hw_2_desc">Use a USB-C Male to USB-A Female OTG adapter plugged into this Host phone. Avoid direct USB-C to USB-C cables as they often cause on-off charging loops.</string>
+    <string name="guide_hw_3_title">3. USB-A Data Cable</string>
+    <string name="guide_hw_3_desc">Connect a standard USB-A to USB-C (or Micro-USB) data cable from the OTG adapter to the target device. Charge-only cables will not work.</string>
+    <string name="guide_hw_4_title">4. Target Android Device</string>
+    <string name="guide_hw_4_desc">Enable Developer Options and turn ON "USB Debugging" on the target phone or tablet. Both devices should be on the same Wi-Fi network to connect afterward.</string>
+
+    <string name="guide_steps_title">Step-by-Step Usage</string>
+    <string name="guide_step_1">1. Enable OTG Connection on this Host phone, then plug in the OTG adapter + USB-A data cable to the target device.</string>
+    <string name="guide_step_2">2. Approve the USB access pop-up on this Host phone.</string>
+    <string name="guide_step_3">3. On first connection, check "Always allow from this computer" and tap OK on the target device screen.</string>
+    <string name="guide_step_4">4. Once the status card turns GREEN, unplug the cable and run: adb connect &lt;TARGET_IP&gt;:5555</string>
+    <string name="guide_note_reboot">Note: On non-root Android 8, port 5555 stays active until the target device reboots or runs out of battery.</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_lang_title">App Language</string>
+    <string name="settings_lang_system">Follow System</string>
+    <string name="settings_lang_ms">Bahasa Melayu</string>
+    <string name="settings_lang_en">English</string>
+
+    <string name="settings_key_title">ADB RSA Key</string>
+    <string name="settings_key_desc">A permanent 2048-bit RSA key is stored locally so the target device remembers this phone after the first approval.</string>
+    <string name="settings_key_created">Key fingerprint: %1$s</string>
+    <string name="settings_key_not_created">Not generated yet (created automatically on first trigger).</string>
+    <string name="btn_reset_key">Reset RSA Key</string>
+    <string name="msg_key_reset">RSA key reset. Re-approve USB debugging on next connection.</string>
+
+    <string name="settings_update_title">App Updates</string>
+    <string name="settings_update_desc">Check latest release from GitHub (MuzRC/PortTriggerMY).</string>
+    <string name="btn_check_update">Check for Updates</string>
+    <string name="msg_checking_update">Checking GitHub…</string>
+    <string name="msg_up_to_date">You are on the latest version (v%1$s).</string>
+    <string name="msg_update_available">New version available: v%1$s</string>
+    <string name="btn_open_release">Download APK</string>
+    <string name="msg_update_failed">Failed to check updates: %1$s</string>
+
+    <string name="settings_about_title">About</string>
+    <string name="settings_about_author">Built by MuzRC • Lightweight Native USB OTG ADB Trigger</string>
+</resources>
