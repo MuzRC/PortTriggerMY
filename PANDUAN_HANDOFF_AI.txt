@@ -114,8 +114,11 @@ REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
   - `ui/screens/ToolsScreen.kt`: Skrin baharu lengkap 4 kad — Mula Shizuku Satu Klik, Beri Izin Khas (`WRITE_SECURE_SETTINGS`, `DUMP`, `PACKAGE_USAGE_STATS` dengan cip pilihan pantas), Pasang APK Melalui OTG (bar kemajuan muat naik & pemasangan), dan Kawalan Kuasa Peranti (Reboot / Recovery / Bootloader dengan dialog pengesahan).
   - `MainActivity.kt`: Penambahan laluan `ActiveScreen.TOOLS`, pemilih fail APK `ActivityResultContracts.OpenDocument()`, dan pendawaian penuh semua callback UI ke `HomeViewModel`.
 
+- Optimasi Saiz APK (Tapisan Bahasa Gradle):
+  - Mengemas kini `app/build.gradle.kts` dengan menambah `resourceConfigurations += listOf("en", "ms")` di dalam `defaultConfig` (berganding dengan R8 `isMinifyEnabled = true` & `isShrinkResources = true`) supaya hanya sumber bahasa English dan Bahasa Melayu dibungkus ke dalam APK.
+
 ### 2. SEDANG DILAKSANAKAN
-- Fasa 4 & Fasa 5 siap untuk diekstrak dan di-push serentak ke branch `main` bagi mencetuskan binaan APK Release berciri penuh di GitHub Actions.
+- Pakej Fasa 4, Fasa 5, dan kemas kini optimasi bahasa `app/build.gradle.kts` siap untuk diekstrak dan di-push ke branch `main` bagi mencetuskan binaan APK Release di GitHub Actions.
 
 ### 3. DALAM PERANCANGAN
 - Semakan hasil kompilasi GitHub Actions bagi binaan berciri penuh (Fasa 4 + Fasa 5), pemasangan APK pada Realme 9i, dan ujian lapangan terhadap peranti Android 8 (non-root) menggunakan adapter OTG + kabel data USB-A.
