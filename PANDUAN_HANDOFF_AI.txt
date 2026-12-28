@@ -45,6 +45,21 @@ PANDUAN HANDOFF AI - PROJEK PORTTRIGGERMY
     └── src
         └── main
             ├── AndroidManifest.xml
+            ├── java
+            │   └── com
+            │       └── muzrc
+            │           └── porttriggermy
+            │               └── core
+            │                   ├── adb
+            │                   │   ├── AdbKeyManager.kt
+            │                   │   ├── AdbProtocol.kt
+            │                   │   └── UsbAdbClient.kt
+            │                   ├── locale
+            │                   │   └── LocaleHelper.kt
+            │                   ├── prefs
+            │                   │   └── AppPreferences.kt
+            │                   └── updater
+            │                       └── UpdateChecker.kt
             └── res
                 ├── drawable
                 │   ├── ic_launcher_background.xml
@@ -71,14 +86,20 @@ REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
 ### 1. SUDAH DILAKSANAKAN
 - Fasa 0 (Asas Repo & CI/CD): Penyediaan `.github/workflows/build-apk.yml` dan `PANDUAN_HANDOFF_AI.txt`.
 - Fasa 1 (Semakan & Pengukuhan YML + Rangka Asas Android & Dwibahasa):
-  - Semakan & pembaikan `.github/workflows/build-apk.yml`: menukar penyediaan Gradle ke `gradle/actions/setup-gradle@v4` (Gradle 8.9) bagi mengelakkan konflik Gradle sistem & mengaktifkan cache, mengukuhkan nyahkod `KEYSTORE_BASE64` (buang aksara ruang/baris baharu), menambah semakan kewujudan APK sebelum `zipalign`, menukar skrip Python `version.json` ke heredoc bersih, menambah `git pull --rebase` sebelum push `version.json`, dan mengabaikan `PANDUAN_HANDOFF_AI.txt` serta `README.md` dalam `paths-ignore`.
-  - Menjana fail binaan Gradle (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/libs.versions.toml`, `app/build.gradle.kts` dengan R8 minify & shrink resources, serta `app/proguard-rules.pro`).
-  - Menjana `AndroidManifest.xml` (mod `singleTop` + penapis `USB_DEVICE_ATTACHED`), `res/xml/device_filter.xml` (antaramuka ADB 255/66/1), ikon adaptif vektor, tema gelap `themes.xml`, `colors.xml`, serta sumber teks penuh dwibahasa (`values/strings.xml` & `values-ms/strings.xml`) termasuk kandungan skrin Panduan & Peralatan.
+  - Semakan & pembaikan `.github/workflows/build-apk.yml` (`gradle/actions/setup-gradle@v4` Gradle 8.9, nyahkod KEYSTORE_BASE64 bersih, heredoc Python `version.json`, `git pull --rebase`, serta `paths-ignore` dokumen).
+  - Fail Gradle (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/libs.versions.toml`, `app/build.gradle.kts` dengan R8 minify & shrink resources, `app/proguard-rules.pro`).
+  - `AndroidManifest.xml`, `res/xml/device_filter.xml`, ikon adaptif vektor, `colors.xml`, `themes.xml`, serta 86 kekunci sumber dwibahasa (`values/strings.xml` & `values-ms/strings.xml`).
+- Fasa 2 (Enjin Teras USB OTG ADB, Kunci RSA, Tetapan, Dwibahasa & Semak Kemas Kini):
+  - `core/adb/AdbKeyManager.kt`: Penjanaan & penyimpanan kekal kunci RSA 2048-bit, pengekodan struktur kunci awam binari Android ADB (524 bait little-endian + Base64), cap jari SHA-256 ringkas, dan tandatangan token AUTH (raw PKCS#1 v1.5 + SHA-1 DigestInfo).
+  - `core/adb/AdbProtocol.kt`: Definisi penuh paket ADB v1.0 (`CNXN`, `AUTH`, `OPEN`, `OKAY`, `WRTE`, `CLSE`), kiraan checksum jumlah bait, serta pembina dan penghurai header 24-bait.
+  - `core/adb/UsbAdbClient.kt`: Pengimbasan antaramuka ADB (`0xFF/0x42/0x01`) melalui `UsbManager`, pemindahan bulk IN/OUT berbuffer, aliran handshake `CNXN`/`AUTH` (termasuk tamat masa 60 saat untuk kelulusan pertama pada skrin sasaran), dan penghantaran `tcpip:<port>` yang menangani pemutusan serta-merta apabila `adbd` dimulakan semula.
+  - `core/prefs/AppPreferences.kt`: Penyimpanan tetapan `autoTrigger`, `targetPort`, dan `languageCode`.
+  - `core/locale/LocaleHelper.kt`: Pembalut konteks dwibahasa (`system`, `ms`, `en`).
+  - `core/updater/UpdateChecker.kt`: Penyemak `version.json` GitHub ringan tanpa pustaka luar.
 
 ### 2. SEDANG DILAKSANAKAN
-- Menunggu pengguna mengekstrak ZIP Fasa 1 ke dalam repo `MuzRC/PortTriggerMY` dan memberi arahan untuk menjana Fasa 2. (Nota: Kompilasi penuh APK akan lulus selepas Fasa 2 & Fasa 3 lengkap dengan `MainActivity.kt`).
+- Menunggu pengguna mengekstrak ZIP Fasa 2 ke dalam repo `MuzRC/PortTriggerMY` dan memberi arahan untuk menjana Fasa 3 (UI Jetpack Compose + `MainActivity.kt` supaya lengkap untuk kompilasi APK pertama).
 
 ### 3. DALAM PERANCANGAN
-- Fasa 2: Enjin teras USB OTG ADB Host & utiliti (`AdbKeyManager.kt`, `AdbProtocol.kt`, `UsbAdbClient.kt`, `AppPreferences.kt`, `LocaleHelper.kt`, dan `UpdateChecker.kt`).
 - Fasa 3: Antara muka Jetpack Compose (`Color.kt`, `Theme.kt`, `Type.kt`, `HomeViewModel.kt`, `HomeScreen.kt`, `GuideScreen.kt`, `SettingsScreen.kt`, dan `MainActivity.kt`).
 - Fasa 4: Binaan APK pertama di GitHub Actions dan ujian sebenar menggunakan Realme 9i + adapter OTG + kabel USB-A ke peranti Android 8 (non-root).
