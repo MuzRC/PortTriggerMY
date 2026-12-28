@@ -176,8 +176,7 @@ fun HomeScreen(
                 logs = state.logs,
                 onCopy = {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    val clip = ClipData.newPlainText("PortTriggerMY Log", state.logs.joinToString("
-"))
+                    val clip = ClipData.newPlainText("PortTriggerMY Log", state.logs.joinToString("\n"))
                     clipboard.setPrimaryClip(clip)
                     Toast.makeText(context, context.getString(R.string.msg_log_copied), Toast.LENGTH_SHORT).show()
                 },
@@ -539,8 +538,7 @@ private fun MiniLogTerminalCard(
                     )
                 } else {
                     Text(
-                        text = logs.joinToString("
-"),
+                        text = logs.joinToString("\n"),
                         style = MaterialTheme.typography.labelMedium,
                         color = StatusSuccessAccent.copy(alpha = 0.92f),
                         lineHeight = 18.sp

@@ -110,8 +110,11 @@ REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
   - `ui/screens/SettingsScreen.kt`: Pilihan bahasa (Ikut Sistem / Bahasa Melayu / English), paparan cap jari & set semula kunci RSA, semakan kemas kini GitHub, dan maklumat versi.
   - `MainActivity.kt`: Integrasi `LocaleHelper`, penerima siaran USB (`ACTION_USB_PERMISSION`, `ACTION_USB_DEVICE_ATTACHED`, `ACTION_USB_DEVICE_DETACHED`), explicit PendingIntent serasi Android 14/15 (`API 35`), serta navigasi ringan tanpa pustaka tambahan.
 
+- Hotfix Kompilasi 1 (Pembaikan Aksara Escape Kotlin):
+  - Membaiki aksara escape `\u0000`, `\r`, dan `\n` yang tertukar menjadi aksara kawalan mentah semasa penjanaan fail pada `core/adb/AdbProtocol.kt` (baris 52-54, `host::\u0000`, `$destination\u0000`), `core/adb/AdbKeyManager.kt` (`KEY_LABEL`), dan `ui/screens/HomeScreen.kt` (baris 179 & 542 `joinToString("\n")`).
+
 ### 2. SEDANG DILAKSANAKAN
-- Fasa 3 siap untuk diekstrak dan di-push ke branch `main` bagi mencetuskan binaan APK Release pertama di GitHub Actions.
+- Hotfix Kompilasi 1 siap diekstrak dan di-push ke branch `main` untuk binaan semula APK Release di GitHub Actions.
 
 ### 3. DALAM PERANCANGAN
 - Fasa 4: Semakan hasil kompilasi GitHub Actions, pemasangan APK pada Realme 9i, dan ujian sebenar menggunakan adapter OTG + kabel data USB-A ke peranti Android 8 (non-root) — serta hotfix sekiranya terdapat sebarang isu di lapangan.
