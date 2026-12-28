@@ -1,0 +1,55 @@
+====================================================================
+PANDUAN HANDOFF AI - PROJEK PORTTRIGGERMY
+====================================================================
+
+[ARAHAN TETAP - DILARANG DIPADAM ATAU DIUBAH OLEH AI]
+1. Jana kod penuh untuk fail yang perlu diperbaiki dan simpan ke dalam folder zip sekali dengan laluan fail.
+2. Hanya bagi link download zip dalam chat dan jangan tunjuk kod. Fail panduan AI teks juga perlu dikemaskini setiap kali fail zip dijana.
+3. Jangan jana kod tanpa arahan.
+4. Bagi arahan termux git pull, rebase dan git push supaya tiada error masa push fail melalui termux.
+5. Sentiasa semak fail yang diperlukan dan minta pengguna bagi fail jika tiada dengan memberikan arahan termux salin fail ke folder download telefon.
+6. Jika kerja jana fail terlalu panjang sentiasa guna cara jana berfasa dan maklumkan kepada pengguna, semasa kerja berfasa jangan jana fail dari fasa sebelumnya kecuali jika ada fail perlu diubah.
+7. Sentiasa rekod senarai kerja yang sudah dilaksanakan, yang sedang dilaksanakan dan yang dalam perancangan untuk dilaksanakan.
+
+*Arahan ini dilarang dipadam.*
+
+====================================================================
+[MAKLUMAT ASAS PROJEK]
+====================================================================
+- Nama Projek      : PortTriggerMY
+- Repositori       : https://github.com/MuzRC/PortTriggerMY
+- Package Name     : com.muzrc.porttriggermy
+- Matlamat Utama   : Aplikasi Android mini USB OTG Host untuk menghantar arahan
+                     protokol ADB `tcpip:5555` terus ke peranti Android 8 (non-root)
+                     melalui adapter OTG + kabel USB-A, tanpa perlu PC.
+- Bahasa Antaramuka: Dwibahasa (Bahasa Melayu & English)
+- Secrets GitHub   : KEYSTORE_BASE64, KEY_ALIAS, STORE_PASSWORD, KEY_PASSWORD, GEMINI_API_KEY
+
+====================================================================
+[STRUKTUR FAIL PROJEK - TIDAK BOLEH DIPADAM / DIUBAH OLEH AI KECUALI JIKA ADA FAIL YANG DIPADAM ATAU DIUBAH]
+====================================================================
+.
+├── .github
+│   └── workflows
+│       └── build-apk.yml
+├── PANDUAN_HANDOFF_AI.txt
+└── (Fail kod Android/Gradle akan dipetakan selepas Fasa 1 dijana)
+====================================================================
+[TAMAT STRUKTUR FAIL PROJEK]
+====================================================================
+
+====================================================================
+REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
+====================================================================
+
+### 1. SUDAH DILAKSANAKAN
+- Fasa 0 (Asas Repo & CI/CD): Penyediaan `.github/workflows/build-apk.yml` (disesuaikan untuk PortTriggerMY menggunakan JDK 21, auto-versioning dari commit count, signing guna secrets repo, GitHub Release, auto-update `version.json`, dan concurrency control) serta fail `PANDUAN_HANDOFF_AI.txt`.
+
+### 2. SEDANG DILAKSANAKAN
+- Menunggu pengguna memuat naik/mengekstrak fail `.github/workflows/build-apk.yml` dan `PANDUAN_HANDOFF_AI.txt` ke dalam repo `MuzRC/PortTriggerMY` melalui Termux.
+
+### 3. DALAM PERANCANGAN
+- Fasa 1: Rangka asas projek Android (Gradle, `libs.versions.toml`, `AndroidManifest.xml` dengan `USB_DEVICE_ATTACHED` filter, `device_filter.xml`, ikon & sumber dwibahasa BM/EN).
+- Fasa 2: Enjin teras USB OTG ADB Host (`UsbManager` API, pengesanan antaramuka ADB 0xFF/0x42/0x01, pengurusan kunci RSA tempatan `adbkey`, handshake `CNXN`/`AUTH`, dan arahan `OPEN tcpip:5555`).
+- Fasa 3: Antara muka Jetpack Compose ringkas (status sambungan OTG, mod auto-trigger bila dicucuk, log ringkas, butang tembak `tcpip:5555` manual, dan sokongan dwibahasa).
+- Fasa 4: Semakan binaan APK pertama di GitHub Actions dan ujian sebenar dengan peranti Android 8 (non-root) menggunakan adapter OTG + kabel USB-A.
